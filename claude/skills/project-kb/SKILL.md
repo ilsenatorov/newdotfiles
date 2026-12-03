@@ -34,8 +34,11 @@ Layout: `~/Projects/<topic>/<repo>`. **One repo = one project = one hub** `P-<re
 the hub under that topic's heading in `index.md`. Cross-cluster concepts still go to `topics/`.
 Exceptions: `BDT/` is one project (a course; `2025/`, `2026/`, `2026_Q4/` are its runs), and `climbot` lives in
 both `bots/` and `climbing/` (one hub, both paths noted). `DIY/totem_case` + `DIY/zmk-config` = one project,
-`P-totem-keyboard`. A hub spanning several repos has `repo: [<path>, <path>]` and prefixes paths with the repo
-folder name. Not projects, skip: `okinawa/` (see above), `DIY/graphite-coach`, `DIY/freecad-mcp` (third-party clone).
+`P-totem-keyboard`; `climbing/kilter-gpt` + `kilter-gpt-android` = `P-kilter-gpt`;
+`climbing/pfalz_guidebook` + `BoulderFinder` = `P-pfalz-bouldering`. A hub spanning several repos has `repo: [<path>, <path>]` and prefixes paths with the repo
+folder name. Not projects, skip: `okinawa/` (see above), `DIY/graphite-coach`, `DIY/freecad-mcp` (third-party clone),
+`climbing/instareels`, `climbing/chalkbag_buckle`, `climbing/BoltSorter`, `climbing/climbest*`, `climbing/lattice`,
+`climbing/climbot` (stale copy of `bots/climbot`). The user decides merges and skips; ask before merging others.
 
 1. **Skip check:** if a hub with that `repo:` already exists, only add what is missing; never duplicate notes.
 2. **Read the project, not just the code:** README, CLAUDE.md, docs/, notes, `*.md`, report/paper PDFs or
