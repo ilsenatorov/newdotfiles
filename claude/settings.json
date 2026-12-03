@@ -3,6 +3,15 @@
     "CLAUDE_CODE_PLUGIN_DIRS": "~/dotfiles/claude/plugins/kitty-images"
   },
   "includeCoAuthoredBy": false,
+  "permissions": {
+    "deny": [
+      "Edit(~/Projects/kb/papers/pdf/**)",
+      "Write(~/Projects/kb/papers/pdf/**)"
+    ],
+    "additionalDirectories": [
+      "~/Projects/kb"
+    ]
+  },
   "model": "sonnet",
   "statusLine": {
     "type": "command",
@@ -14,13 +23,20 @@
     "code-simplifier@claude-plugins-official": true,
     "frontend-design@claude-plugins-official": true,
     "code-review@claude-plugins-official": true,
-    "ponytail@ponytail": true
+    "ponytail@ponytail": true,
+    "obsidian@obsidian-skills": true
   },
   "extraKnownMarketplaces": {
     "ponytail": {
       "source": {
         "source": "github",
         "repo": "DietrichGebert/ponytail"
+      }
+    },
+    "obsidian-skills": {
+      "source": {
+        "source": "github",
+        "repo": "obsidianmd/obsidian-skills"
       }
     }
   },
