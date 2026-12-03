@@ -215,6 +215,10 @@ for entry in "${folders[@]}"; do
 		echo '(?d).git/**/*.lock'
 		echo '(?d)**/.git/*.lock'
 		echo '(?d)**/.git/**/*.lock'
+		# Obsidian per-device UI state (would conflict between devices); kb vault's trash.
+		echo '(?d).obsidian/workspace*.json'
+		echo '(?d)**/.obsidian/workspace*.json'
+		echo '(?d)/kb/.trash'
 	} >"$path/.stignore"
 done
 check
