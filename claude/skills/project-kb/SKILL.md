@@ -29,6 +29,12 @@ Hard rules (from the vault setup):
 ## Backfill an old project (the routine)
 Input: one or more repo paths under `~/Projects`. Do one project at a time, fully.
 
+Layout: `~/Projects/<topic>/<repo>`. **One repo = one project = one hub** `P-<repo>`. The topic folder
+(`DIY`, `climbing`, `PhD`, `smtb`, `bots`, `fun`, ...) is a cluster: put it as the first tag (lowercase) and list
+the hub under that topic's heading in `index.md`. Cross-cluster concepts still go to `topics/`.
+Exceptions: `BDT/` is one project (a course; `2025/`, `2026/`, `2026_Q4/` are its runs), and `climbot` lives in
+both `bots/` and `climbing/` (one hub, both paths noted). `okinawa/` is excluded (see above).
+
 1. **Skip check:** if a hub with that `repo:` already exists, only add what is missing; never duplicate notes.
 2. **Read the project, not just the code:** README, CLAUDE.md, docs/, notes, `*.md`, report/paper PDFs or
    figures by name, `git log --oneline | head -50` and first/last commit dates (git is fine in the *project* repo).
@@ -61,7 +67,7 @@ Input: one or more repo paths under `~/Projects`. Do one project at a time, full
    Don't create notes that restate the README.
 5. **Cross-link:** search `topics/` and other hubs for overlap. When a second project touches the same
    concept, create or extend `topics/<concept>.md` and link both.
-6. **Once at the end:** add the hub to `index.md` under Projects (and any new topic under Topics); append one
+6. **Once at the end:** add the hub to `index.md` under Projects → `### <Topic folder>` (and any new topic under Topics); append one
    `daily/<today>.md` entry: `- [<name>] backfilled: hub + N notes`.
 7. **Check before reporting:** every new file has the frontmatter; every `[[link]]` in the new files resolves
    to an existing file; no file was written outside the typed folders; `grep -riE "token|secret|password|api[_-]?key"`
