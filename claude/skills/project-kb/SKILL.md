@@ -17,8 +17,7 @@ Hard rules (from the vault setup):
   committed). Describe them ("bot token in `.env`"), never quote them.
 - **Link data, never copy it.** Paths as `<project>:<path relative to the hub's repo:>`. Mark each number as
   measured / simulated / from a paper, and give its source path.
-- `okinawa/` was merged in 2026-12-03: hub `P-okinawa` + sub-project hubs. Its old `kb/` folder is a stale copy;
-  never read or write it.
+- `okinawa/` was merged in 2026-12-03: hub `P-okinawa` + sub-project hubs. Its old `kb/` folder was deleted.
 
 ## Upkeep (working in any project)
 - Find the project's hub: `grep -l "repo: ~/Projects/<path>" ~/Projects/kb/projects/*.md`. No hub and the work
@@ -37,7 +36,7 @@ Exceptions: `BDT/` is one project (a course; `2025/`, `2026/`, `2026_Q4/` are it
 `P-totem-keyboard`; `climbing/kilter-gpt` + `kilter-gpt-android` = `P-kilter-gpt`;
 `climbing/pfalz_guidebook` + `BoulderFinder` = `P-pfalz-bouldering`.
 `PhD/rindti` + `pliers` + `rindti-paper` = `P-pliers`; `PhD/ProtPreTrain` = `P-STEP`. A hub spanning several repos has `repo: [<path>, <path>]` and prefixes paths with the repo
-folder name. Not projects, skip: `okinawa/kb` (stale), `DIY/graphite-coach`, `DIY/freecad-mcp` (third-party clone),
+folder name. Not projects, skip: `DIY/graphite-coach`, `DIY/freecad-mcp` (third-party clone),
 `climbing/instareels`, `climbing/chalkbag_buckle`, `climbing/BoltSorter`, `climbing/climbest*`, `climbing/lattice`, `PhD/structbioinf2021`. The user decides merges and skips; ask before merging others.
 
 1. **Skip check:** if a hub with that `repo:` already exists, only add what is missing; never duplicate notes.
