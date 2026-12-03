@@ -70,7 +70,8 @@ both `bots/` and `climbing/` (one hub, both paths noted). `okinawa/` is excluded
 6. **Once at the end:** add the hub to `index.md` under Projects → `### <Topic folder>` (and any new topic under Topics); append one
    `daily/<today>.md` entry: `- [<name>] backfilled: hub + N notes`.
 7. **Check before reporting:** every new file has the frontmatter; every `[[link]]` in the new files resolves
-   to an existing file; no file was written outside the typed folders; `grep -riE "token|secret|password|api[_-]?key"`
+   to an existing file; every cited `<project>:<path>` exists under the hub's `repo:` (docs move; this
+   catches stale paths); no file was written outside the typed folders; `grep -riE "token|secret|password|api[_-]?key"`
    over the new files is clean or only descriptive.
 8. **Report:** files created, anything uncertain (status guessed, results unverified), questions for the user.
 
