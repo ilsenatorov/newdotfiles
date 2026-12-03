@@ -1,6 +1,7 @@
 ---
 name: print-part
-description: Turn a written spec into a 3D-printable part: design it as parametric build123d code, check printability, show FreeCAD renders, slice it for print time and filament estimates, and publish a report page. Use this whenever someone wants to design, model, make or 3D print a part, bracket, clip, case, mount, adapter or replacement piece, or hands over requirements for something to print, even if they never mention CAD, build123d or a slicer. Also use it to change or improve a part built this way.
+description: >-
+  Turn a written spec into a 3D-printable part: design it as parametric build123d code, check printability, show FreeCAD renders, slice it for print time and filament estimates, and publish a report page. Use this whenever someone wants to design, model, make or 3D print a part, bracket, clip, case, mount, adapter or replacement piece, or hands over requirements for something to print, even if they never mention CAD, build123d or a slicer. Also use it to change or improve a part built this way.
 ---
 
 # Print part

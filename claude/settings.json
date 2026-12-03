@@ -10,7 +10,8 @@
     ],
     "additionalDirectories": [
       "~/Projects/kb"
-    ]
+    ],
+    "defaultMode": "auto"
   },
   "model": "sonnet",
   "statusLine": {
@@ -20,11 +21,14 @@
   },
   "enabledPlugins": {
     "superpowers@claude-plugins-official": true,
-    "code-simplifier@claude-plugins-official": true,
-    "frontend-design@claude-plugins-official": true,
-    "code-review@claude-plugins-official": true,
+    "code-simplifier@claude-plugins-official": false,
+    "frontend-design@claude-plugins-official": false,
+    "code-review@claude-plugins-official": false,
     "ponytail@ponytail": true,
-    "obsidian@obsidian-skills": true
+    "obsidian@obsidian-skills": true,
+    "data@synced": false,
+    "design@synced": false,
+    "productivity@synced": false
   },
   "extraKnownMarketplaces": {
     "ponytail": {
