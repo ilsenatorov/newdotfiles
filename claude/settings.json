@@ -13,7 +13,11 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "sonnet",
+  "model": "opusplan",
+  "skillOverrides": {
+    "prompt-master-main": "off",
+    "research-paper-writing": "off"
+  },
   "statusLine": {
     "type": "command",
     "command": "python3 ~/dotfiles/claude/statusline.py",
