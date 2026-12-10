@@ -1,0 +1,45 @@
+import type { Register } from 'claude-code'
+
+// A flagged Opus 5.5 plan request falls back to an older Opus and replaces the
+// session's `opusplan`, so Opus would execute the plan too.
+export const register: Register = on => {
+  let isOpusplan = false // the setting as it was before any fallback
+  let fellBack = false
+  let planApproved = false
+
+  on('turn.start', async ($, e, next) => {
+    if (!fellBack && !e.agentId)
+      isOpusplan = (await $.config.list()).some(r => r.key === 'model' && r.value === 'opusplan')
+    return next(e)
+  })
+
+  on('classic.PostModelSwitch', async ($, e, next) => {
+    if (e.source !== 'auto') {
+      fellBack = planApproved = false
+    } else if (isOpusplan && /opus(?!-5-5)/.test(e.to_model)) {
+      fellBack = true
+      planApproved = false // only an approval after the fallback counts
+      // queued until the session is idle, so it can't cover the current turn
+      $.clock.after(0, () => void $.command.run({ command: 'model', args: 'opusplan' })
+        .catch(() => $.ui.toast('opusplan was not restored: run /model opusplan')))
+    }
+    return next(e)
+  })
+
+  // if the restore failed, an old approval must not downgrade the next plan
+  on('classic.UserPromptSubmit', async ($, e, next) => {
+    if (e.permission_mode === 'plan') planApproved = false
+    return next(e)
+  })
+
+  on('tool.call', { tool: 'ExitPlanMode' }, async ($, e, next) => {
+    const result = await next(e)
+    if (!e.agentId && !result.deny && !result.isError) planApproved = true
+    return result
+  })
+
+  // covers execution that continues in the flagged turn itself
+  on('turn.step', async function* ($, e, next) {
+    return yield* next(fellBack && planApproved && !e.agentId ? { ...e, model: 'sonnet' } : e)
+  })
+}

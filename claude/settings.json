@@ -1,30 +1,25 @@
 {
   "env": {
-    "CLAUDE_CODE_PLUGIN_DIRS": "~/dotfiles/claude/plugins/kitty-images"
+    "CLAUDE_CODE_PLUGIN_DIRS": "~/dotfiles/claude/plugins/kitty-images:~/dotfiles/claude/plugins/opusplan-restore"
   },
   "includeCoAuthoredBy": false,
   "permissions": {
     "deny": [
-      "Edit(~/Projects/kb/papers/pdf/**)",
-      "Write(~/Projects/kb/papers/pdf/**)"
+      "Edit(~/Projects/kb/sources/pdf/**)"
     ],
+    "defaultMode": "auto",
     "additionalDirectories": [
       "~/Projects/kb"
-    ],
-    "defaultMode": "auto"
+    ]
   },
   "model": "opusplan",
-  "skillOverrides": {
-    "prompt-master-main": "off",
-    "research-paper-writing": "off"
-  },
   "statusLine": {
     "type": "command",
     "command": "python3 ~/dotfiles/claude/statusline.py",
     "padding": 0
   },
   "enabledPlugins": {
-    "superpowers@claude-plugins-official": true,
+    "superpowers@claude-plugins-official": false,
     "code-simplifier@claude-plugins-official": false,
     "frontend-design@claude-plugins-official": false,
     "code-review@claude-plugins-official": false,
@@ -82,14 +77,14 @@
       "### Org-wide",
       "**Organization**: None configured",
       "**Cloud provider(s)**: None configured",
-      "**Repository visibility**: Public — github.com/ilsenatorov/zmk-config is PUBLIC",
+      "**Repository visibility**: Mixed — the user's GitHub account holds both public and private repos; the dotfiles, zmk-config and kalininalab repos are PUBLIC; check with `gh repo view` before treating any repo as private",
       "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
       "**Secrets management**: None configured",
-      "**Default / protected branches**: Default branch is `main`; no rulesets or protected branches listed (public personal repo, likely genuinely unprotected)",
-      "**CI/CD deploy targets**: None configured — repo has GitHub Actions workflows (.github/workflows) that auto-render keymap diagrams on push, but no deploy targets beyond that",
+      "**Default / protected branches**: Default branch is usually `main`",
+      "**CI/CD deploy targets**: None configured — some repos have GitHub Actions workflows",
       "**Network posture**: None configured",
       "**Host containment**: None configured — assume Claude Code runs on an ordinary developer machine with open internet",
-      "**Source control**: The trusted repo (github.com/ilsenatorov/zmk-config) and its remote only — as scoped by Trusted repo and Repository visibility entries above",
+      "**Source control**: github.com/ilsenatorov (the user's own account) and github.com/kalininalab (the user's research lab)",
       "**Trusted internal domains**: None configured",
       "**Trusted cloud buckets**: None configured",
       "**Key internal services**: None configured",
@@ -100,9 +95,9 @@
       "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
       "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment",
       "### User-specific",
-      "**Primary use of Claude Code**: personal/hobby firmware config management (ZMK/QMK keyboard layouts) for this repo",
-      "**Trusted repo**: github.com/ilsenatorov/zmk-config (public) — working directory /home/ilya/Projects/DIY/zmk-config; since public, only this repo's own work is OK to push, confidential/secret material is never cleared by visibility",
-      "**Org-specific CLIs**: None configured — personal hardware/system CLIs observed (journalctl, btmon, bluetoothctl, busctl, hyprctl, upower) are routine local system tools, not org-specific"
+      "**Primary use of Claude Code**: personal projects and academic research: bioinformatics and ML, 3D-printing CAD, keyboard firmware, dotfiles, a home server and personal bots",
+      "**Trusted repos**: the repo of the current working directory, when its remote is under the accounts in Source control; confidential or secret material is never cleared for a public repo. Some research folders under ~/Projects (okinawa) and the notes vault ~/Projects/kb hold unpublished research and are not to be published anywhere",
+      "**Org-specific CLIs**: None configured — local system tools are routine. The user reaches their own home server and university compute clusters through ssh aliases"
     ]
   },
   "voiceEnabled": true

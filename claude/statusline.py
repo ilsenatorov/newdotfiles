@@ -194,13 +194,15 @@ def main():
     # 5. surface_bright slot (docker in starship) -> context window used
     ctx = data.get("context_window") or {}
     pct = ctx.get("used_percentage")
+    tok = ctx.get("total_input_tokens") or 0  # current context, not a session total
     txt = ""
     if pct is not None:
         pct = float(pct)
-        warn = fg("yellow") if pct >= 60 else ""
-        if pct >= 85:
+        warn = fg("yellow") if pct >= 60 or tok >= 200_000 else ""
+        if pct >= 85 or tok >= 400_000:
             warn = fg("red")
-        txt = f" {warn}󰍛 {pct:.0f}%{fg('on_surface')} "
+        size = f" {tok / 1000:.0f}k" if tok else ""
+        txt = f" {warn}󰍛 {pct:.0f}%{size}{fg('on_surface')} "
     segs.append(("surface_bright", txt))
 
     # 6. time, like [time]
