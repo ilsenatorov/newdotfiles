@@ -1,1 +1,1 @@
-{ "name": "opusplan-restore", "version": "0.1.0", "description": "Keep Sonnet executing under opusplan after a flagged plan turn falls back to an older Opus" }
+{ "name": "opusplan-restore", "version": "0.1.0", "description": "Keep Sonnet executing under opusplan after a flagged turn falls back to an older Opus" }

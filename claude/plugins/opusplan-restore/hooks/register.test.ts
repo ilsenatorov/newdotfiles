@@ -1,8 +1,8 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-type Opts = { setting?: string; source?: 'auto' | 'command'; deny?: boolean; agentId?: string; early?: boolean; replan?: boolean }
+type Opts = { setting?: string; source?: 'auto' | 'command'; deny?: boolean; agentId?: string; early?: boolean; replan?: boolean; mode?: string }
 
-async function run($: any, on: any, { setting = 'opusplan', source = 'auto', deny = false, agentId, early, replan }: Opts) {
+async function run($: any, on: any, { setting = 'opusplan', source = 'auto', deny = false, agentId, early, replan, mode = 'plan' }: Opts) {
   const clock = mock.clock(on)
   const commands: string[] = []
   let model = ''
@@ -18,9 +18,10 @@ async function run($: any, on: any, { setting = 'opusplan', source = 'auto', den
   })
 
   await $.turn.start({ text: 'plan it', turnId: 't' })
+  await $.classic.UserPromptSubmit({ prompt: 'go', permission_mode: mode })
   if (early) await $.tool.call({ tool: 'ExitPlanMode', plan: 'old' })
   await $.classic.PostModelSwitch({ source, from_model: 'claude-opus-5-5', to_model: 'claude-opus-4-8' })
-  if (!early) await $.tool.call({ tool: 'ExitPlanMode', plan: 'p' })
+  if (!early && mode === 'plan') await $.tool.call({ tool: 'ExitPlanMode', plan: 'p' })
   if (replan) await $.classic.UserPromptSubmit({ prompt: 'again', permission_mode: 'plan' })
   const step = $.turn.step({ turnId: 't', index: 1, model: 'claude-opus-4-8', messageCount: 1, agentId })
   for await (const _ of step);
@@ -43,9 +44,12 @@ test('rejected plan stays on opus', async ($, on) => {
 test('subagent steps are left alone', async ($, on) => {
   expect((await run($, on, { agentId: 'a1' })).model).toBe('claude-opus-4-8')
 })
-test('an approval from before the fallback does not count', async ($, on) => {
-  expect((await run($, on, { early: true })).model).toBe('claude-opus-4-8')
+test('flag during execution goes to sonnet at once', async ($, on) => {
+  expect((await run($, on, { mode: 'default' })).model).toBe('sonnet')
 })
-test('a new plan prompt drops the old approval', async ($, on) => {
+test('flag after an approved plan goes to sonnet', async ($, on) => {
+  expect((await run($, on, { early: true })).model).toBe('sonnet')
+})
+test('a new plan prompt plans on opus again', async ($, on) => {
   expect((await run($, on, { replan: true })).model).toBe('claude-opus-4-8')
 })
