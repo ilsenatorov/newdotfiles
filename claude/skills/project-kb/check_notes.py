@@ -18,7 +18,7 @@ if args:
 else:
     cut = time.time() - since * 60
     files = [p for p in VAULT.rglob("*.md")
-             if ".obsidian" not in p.parts and "pdf" not in p.parts and p.stat().st_mtime > cut]
+             if not {".obsidian", "copilot", "pdf"} & set(p.parts) and p.stat().st_mtime > cut]
 
 # every file in the vault, by stem and by relative path (Obsidian resolves both)
 names, paths = set(), set()
