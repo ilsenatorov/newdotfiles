@@ -41,6 +41,10 @@ Model each part with its bed face at Z=0, in print orientation, and use a helper
 - **Check `part.is_valid` and `len(part.solids()) == 1`.** A piece that isn't really joined still exports without complaint.
 - **Cutters should overshoot.** Run them 1 mm past the faces they cut, to avoid zero-thickness skins.
 
+- **A boolean can silently do nothing or the wrong thing.** Assert the volume change after every cut and fuse.
+- **A clockwise `Polygon` faces down**, so `extrude` runs downward and the cut can miss. List points counter-clockwise.
+- **Don't check a parameter against itself.** Measure the built solid (`part.bounding_box()`, a section), not the number you fed in.
+
 ## Useful shapes
 
 A ruled solid between two outlines with the same vertex order. This gives a chamfer on selected edges only, where `chamfer()` is unreliable on awkward geometry:

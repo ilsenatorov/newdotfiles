@@ -136,7 +136,7 @@ def main() -> int:
     if args.estimates:
         sections.append(estimates_section(json.loads(args.estimates.read_text())))
     if args.render:
-        sections.append(f'<section><h2>FreeCAD renders</h2><div class="grid">{figures(args.render)}</div></section>')
+        sections.append(f'<section><h2>Renders</h2><div class="grid">{figures(args.render)}</div></section>')
     if args.toolpath:
         sections.append(f'<section><h2>Sliced toolpaths</h2><div class="grid">{figures(args.toolpath)}</div></section>')
     if results:

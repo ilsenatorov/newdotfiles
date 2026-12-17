@@ -1,19 +1,19 @@
 ---
 name: print-part
 description: >-
-  Turn a written spec into a 3D-printable part: design it as parametric build123d code, check printability, show FreeCAD renders, slice it for print time and filament estimates, and publish a report page. Use this whenever someone wants to design, model, make or 3D print a part, bracket, clip, case, mount, adapter or replacement piece, or hands over requirements for something to print, even if they never mention CAD, build123d or a slicer. Also use it to change or improve a part built this way.
+  Turn a written spec into a 3D-printable part: design it as parametric build123d code, check printability, show rendered views, slice it for print time and filament estimates, and publish a report page. Use this whenever someone wants to design, model, make or 3D print a part, bracket, clip, case, mount, adapter or replacement piece, or hands over requirements for something to print, even if they never mention CAD, build123d or a slicer. Also use it to change or improve a part built this way.
 ---
 
 # Print part
 
 Takes a part from spec to printable files, with evidence at each step. The default printer is a Bambu Lab A1 with a 0.4 mm nozzle, in PETG or PLA.
 
-Tools: `~/.venvs/build123d` (Python with build123d, trimesh, pyvista, matplotlib), FreeCAD and Bambu Studio. System Python may be too new for build123d's CAD kernel. On a machine without these tools, set them up as follows, after telling the user what you'll install:
+Tools: `~/.venvs/build123d` (Python with build123d, trimesh, pyvista, matplotlib, ocp_viewer), Bambu Studio, and xvfb for the slicer. No FreeCAD is needed. System Python may be too new for build123d's CAD kernel. On a machine without these tools, set them up as follows, after telling the user what you'll install:
 
 ```bash
 uv venv --python 3.12 ~/.venvs/build123d
-uv pip install --python ~/.venvs/build123d/bin/python build123d trimesh pyvista matplotlib
-sudo pacman -S --needed freecad xorg-server-xvfb
+uv pip install --python ~/.venvs/build123d/bin/python build123d trimesh pyvista matplotlib ocp_viewer
+sudo pacman -S --needed xorg-server-xvfb   # only the slicer needs it
 paru -S bambustudio-bin                     # from the AUR, so read its build script first
 sudo chmod -R a+rX /opt/bambustudio-bin     # the package installs as root-only
 ```
@@ -51,11 +51,23 @@ Then run the generic printability check, which exits non-zero on failure:
   --json out/printcheck.json out/a.stl out/b.stl
 ```
 
-It checks for a closed mesh, a flat base, bed fit, overhangs past 45 degrees and flat roofs. Add `--allow-bridges` or `--allow-supports` only when the design deliberately needs them, and tell the user.
+It checks for a closed mesh, a flat base, bed fit, overhangs past 45 degrees and flat roofs, plus warp risk on large solid bases (warning) and walls under 0.8 mm (warning) or 0.6 mm (failure; `--allow-thin` for a deliberate skin). Add `--allow-bridges` or `--allow-supports` only when the design deliberately needs them, and tell the user.
 
 ## 5. Render it and look
 
-Use the freecad-render skill to produce per-part views, an assembled view if there are several parts, and a section through the critical fit. Open the images. Passing checks don't prove the part looks right, and a look often finds what they miss.
+Use the cad-render skill to produce per-part views, an assembled view if there are several parts, and a section through the critical fit. Open the images. Passing checks don't prove the part looks right, and a look often finds what they miss.
+
+### Iterating
+
+While the shape is still changing, loop only steps 3 to 5 in one command (failed checks don't stop the render, so read the output), and keep the viewer (show skill) open so the user watches and can click what they mean:
+
+```bash
+P=~/.venvs/build123d/bin/python
+$P build.py && { $P checks.py; $P ~/.claude/skills/print-part/scripts/printcheck.py out/*.stl
+  $P ~/.claude/skills/cad-render/scripts/render.py --out out/render --part out/part.step; }
+```
+
+Slice and publish the report once the user is happy with the shape.
 
 ## 6. Slice it
 
@@ -71,7 +83,7 @@ Build one self-contained page with the renders, estimates and checks:
 ~/.venvs/build123d/bin/python ~/.claude/skills/print-part/scripts/make_report.py \
   --title "Part Name" --summary "One or two sentences on what it is and how it works." \
   --estimates out/slice/estimates.json --printcheck out/printcheck.json \
-  --render out/freecad/*.png --toolpath out/slice/*.png \
+  --render out/render/*.png --toolpath out/slice/*.png \
   --file out/a.stl --file out/a.step --file build.py \
   --note "Measure the mating part before printing." --out out/report.html
 ```

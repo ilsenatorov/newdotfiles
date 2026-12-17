@@ -32,6 +32,20 @@ Starting values for a 0.4 mm nozzle at 0.2 mm layers. Make each one a parameter,
 
 Round widths to multiples of the line width where you can, so walls fill with whole lines rather than thin gap fill.
 
+## Material limits
+
+Check that the material can do what the shape asks, not only that the shape is right.
+
+| Feature | Starting value |
+|---|---|
+| Plain bolt self-tapping into plastic | Pilot near the thread's pitch diameter or slightly over, never the tap-drill size. Test a ladder of sizes |
+| Press fit interference | 0.05 to 0.1 mm per side at most; PLA at the low end |
+| PLA snap arm strain | 1 to 2% |
+| Strength across layers | About half of in-plane |
+| Large flat base (over 150 mm) | Warps, more in PETG than PLA: open windows in it, round corners, or split |
+
+Self-tap, strain, layer strength and warp figures are adapted from evnchn-agentic/agentic-3d-modeling (MIT). They are rules of thumb, not tested here.
+
 ## Flexing parts
 
 For a cantilever arm of length L, width w in the bending direction, and tip travel d:
