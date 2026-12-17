@@ -34,3 +34,8 @@
 - Say where estimates come from and how far to trust them.
 - Put visual results or reports on an Artifact page when that's easier to read, and give local file paths for the rest.
 - End with the decision you need from me, if there is one.
+
+## Write lean code
+
+- Write no comments, unless the code cannot show the reason: a hidden constraint, a workaround, or a non-obvious choice.
+- One line maximum. Update or delete comments that your change makes wrong.
