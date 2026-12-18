@@ -66,7 +66,16 @@ local terminal    = "kitty"
 local dotfiles    = os.getenv("HOME") .. "/dotfiles"
 
 
-local kb_layout = (C.KB_LAYOUT ~= "" and C.KB_LAYOUT) or "graphite,us,ru"
+local kb_layout = (C.KB_LAYOUT ~= "" and C.KB_LAYOUT) or "us,ru"
+
+-- Binds sit on physical keys (graphite's letter positions, as xkb keycodes), so
+-- they work the same on us/ru and on graphite.
+local GRAPHITE = {
+    B = 24, L = 25, D = 26, W = 27, Z = 28, semicolon = 29, F = 30, O = 31, U = 32, J = 33,
+    N = 38, R = 39, T = 40, S = 41, G = 42, Y = 43, H = 44, A = 45, E = 46, I = 47,
+    X = 52, M = 53, C = 54, V = 55, Q = 56,
+}
+local function pos(k) return "code:" .. GRAPHITE[k] end
 
 local function app(cmd)
     hl.exec_cmd("uwsm app -- " .. cmd)
@@ -218,6 +227,13 @@ hl.config({
     },
 })
 
+-- graphite (xkb/symbols/graphite) only on the TOTEM, when it is connected.
+hl.device({
+    name       = "totem",
+    kb_layout  = "graphite,us,ru",
+    kb_options = "grp:shifts_toggle",
+})
+
 -- Trackball. sensitivity: -1.0 (slowest) .. 1.0 (fastest).
 hl.device({
     name        = "full-speed-mouse-full-speed-mouse",
@@ -236,7 +252,7 @@ local mainMod = "SUPER"
 ---- Launchers and terminal -------------------------------------------------
 hl.bind(mainMod .. " + Return",  hl.dsp.exec_cmd(terminal),   { description = "Terminal" })
 hl.bind(mainMod .. " + End",     hl.dsp.exec_cmd(terminal),   { description = "Terminal" })
-hl.bind(mainMod .. " + M", hl.dsp.window.close(),     { description = "Close window" })
+hl.bind(mainMod .. " + " .. pos("M"), hl.dsp.window.close(),     { description = "Close window" })
 
 -- SUPER+Z (rofi's `run` mode) is deliberately gone: it went unused, and the
 -- launcher covers what it was for.
@@ -247,25 +263,25 @@ hl.bind(mainMod .. " + M", hl.dsp.window.close(),     { description = "Close win
 -- SUPER+T, then a letter; `d` searches apps, settings and actions
 -- (quickshell/panels/Launcher.qml), 1-9, 0 launch the most-used apps.
 -- `qs ipc call menu toggle launcher` still opens the search directly.
-hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("qs ipc call menu toggle hub"), {
+hl.bind(mainMod .. " + " .. pos("T"), hl.dsp.exec_cmd("qs ipc call menu toggle hub"), {
 	description = "Menu (d search apps, 1-9/0 recent, letters open pages)",
 })
-hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("qs ipc call menu toggle power"), {
+hl.bind(mainMod .. " + SHIFT + " .. pos("R"), hl.dsp.exec_cmd("qs ipc call menu toggle power"), {
 	description = "Power menu",
 })
 -- Network/bluetooth/audio now open the quickshell panels instead of
 -- launching a separate rofi/GTK tool -- see quickshell/panels/.
-hl.bind(mainMod .. " + G", hl.dsp.exec_cmd("qs ipc call dashboard toggle"), {
+hl.bind(mainMod .. " + " .. pos("G"), hl.dsp.exec_cmd("qs ipc call dashboard toggle"), {
 	description = "Toggle system info overlay",
 })
-hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("qs ipc call keymap toggle"), {
+hl.bind(mainMod .. " + " .. pos("A"), hl.dsp.exec_cmd("qs ipc call keymap toggle"), {
 	description = "Toggle keyboard layout cheat sheet",
 })
-hl.bind(mainMod .. " + SHIFT + A", hl.dsp.exec_cmd("qs ipc call keymap shape"), {
+hl.bind(mainMod .. " + SHIFT + " .. pos("A"), hl.dsp.exec_cmd("qs ipc call keymap shape"), {
 	description = "Cheat sheet: switch between normal and TOTEM shape",
 })
 -- Also on the SUPER+T hub (c); the Lua API has no reload dispatcher.
-hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("hyprctl reload"), {
+hl.bind(mainMod .. " + " .. pos("C"), hl.dsp.exec_cmd("hyprctl reload"), {
 	description = "Reload Hyprland config",
 })
 
@@ -277,10 +293,10 @@ for _, dir in ipairs({ "left", "down", "up", "right" }) do
 end
 
 ---- Layout -----------------------------------------------------------------
-hl.bind(mainMod .. " + S", hl.dsp.window.fullscreen(),                { description = "Fullscreen" })
-hl.bind(mainMod .. " + H", hl.dsp.layout("togglesplit"), { description = "Toggle split direction" })
-hl.bind(mainMod .. " + N", hl.dsp.group.prev(), { description = "Previous in group" })
-hl.bind(mainMod .. " + R", hl.dsp.group.toggle(), { description = "Toggle group" })
+hl.bind(mainMod .. " + " .. pos("S"), hl.dsp.window.fullscreen(),                { description = "Fullscreen" })
+hl.bind(mainMod .. " + " .. pos("H"), hl.dsp.layout("togglesplit"), { description = "Toggle split direction" })
+hl.bind(mainMod .. " + " .. pos("N"), hl.dsp.group.prev(), { description = "Previous in group" })
+hl.bind(mainMod .. " + " .. pos("R"), hl.dsp.group.toggle(), { description = "Toggle group" })
 local function merge_into(dir)
 	return function()
 		local a = hl.get_active_window()
@@ -331,7 +347,7 @@ for _, dir in ipairs({ "left", "right", "up", "down" }) do
     hl.bind(mainMod .. " + CTRL + " .. dir, merge_into(dir),
         { description = "Merge window into group (" .. dir .. ")" })
 end
-hl.bind(mainMod .. " + SHIFT + N",    hl.dsp.window.move({ out_of_group = true }), {
+hl.bind(mainMod .. " + SHIFT + " .. pos("N"),    hl.dsp.window.move({ out_of_group = true }), {
 	description = "Move out of group",
 })
 
@@ -344,16 +360,16 @@ hl.bind(mainMod .. " + SHIFT + N",    hl.dsp.window.move({ out_of_group = true }
 local wsKeys = { "B", "L", "D", "W", "Z", "semicolon", "F", "O", "U", "J" }
 for i, key in ipairs(wsKeys) do
     local ws = i
-    hl.bind(mainMod .. " + " .. key,            hl.dsp.focus({ workspace = ws }),
+    hl.bind(mainMod .. " + " .. pos(key),            hl.dsp.focus({ workspace = ws }),
         { description = "Workspace " .. ws })
-    hl.bind(mainMod .. " + CTRL + " .. key,     hl.dsp.window.move({ workspace = ws, silent = true }),
+    hl.bind(mainMod .. " + CTRL + " .. pos(key),     hl.dsp.window.move({ workspace = ws, silent = true }),
         { description = "Send window to workspace " .. ws .. " (stay)" })
-    hl.bind(mainMod .. " + SHIFT + " .. key,    hl.dsp.window.move({ workspace = ws }),
+    hl.bind(mainMod .. " + SHIFT + " .. pos(key),    hl.dsp.window.move({ workspace = ws }),
         { description = "Move window to workspace " .. ws })
 end
 
-hl.bind(mainMod .. " + Q",         hl.dsp.focus({ workspace = "previous" }), { description = "Back and forth" })
-hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.window.move({ workspace = "previous" }),
+hl.bind(mainMod .. " + " .. pos("Q"),         hl.dsp.focus({ workspace = "previous" }), { description = "Back and forth" })
+hl.bind(mainMod .. " + SHIFT + " .. pos("Q"), hl.dsp.window.move({ workspace = "previous" }),
     { description = "Move window to previous workspace" })
 
 hl.bind(mainMod .. " + Tab",         hl.dsp.focus({ workspace = "e+1" }), { description = "Next workspace" })
@@ -412,7 +428,7 @@ hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("qs ipc call brightness up"),
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("qs ipc call brightness down"),
 	{ locked = true, repeating = true, description = "Brightness down" })
 
-hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("qs ipc call menu toggle clipboard"),
+hl.bind(mainMod .. " + " .. pos("V"), hl.dsp.exec_cmd("qs ipc call menu toggle clipboard"),
     { description = "Clipboard history" })
 
 local shot = dotfiles .. "/hypr/scripts/screenshot.sh "
