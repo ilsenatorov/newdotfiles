@@ -212,9 +212,6 @@ hl.animation({ leaf = "workspaces", enabled = true, speed = 1.94, bezier = "almo
 
 hl.config({
     input = {
-        -- graphite: xkb/symbols/graphite (not in xkeyboard-config). The first
-        -- layout is both the default and where binds resolve on every layout,
-        -- so us/ru keep graphite's bind positions.
         kb_layout  = kb_layout,
         kb_options = "grp:shifts_toggle",
 
