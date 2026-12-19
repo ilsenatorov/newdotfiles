@@ -224,12 +224,14 @@ hl.config({
     },
 })
 
--- graphite (xkb/symbols/graphite) only on the TOTEM, when it is connected.
-hl.device({
-    name       = "totem",
-    kb_layout  = "graphite,us,ru",
-    kb_options = "grp:shifts_toggle",
-})
+-- graphite (xkb/symbols/graphite) only on the TOTEM and the ErgoDox EZ, when connected.
+for _, name in ipairs({ "totem", "zsa-technology-labs-ergodox-ez", "zsa-technology-labs-ergodox-ez-keyboard" }) do
+    hl.device({
+        name       = name,
+        kb_layout  = "graphite,us,ru",
+        kb_options = "grp:shifts_toggle",
+    })
+end
 
 -- Trackball. sensitivity: -1.0 (slowest) .. 1.0 (fastest).
 hl.device({

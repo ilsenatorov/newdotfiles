@@ -514,7 +514,7 @@ ${probed:-# (nothing -- every default fits)
 # SVC_GPU=1
 # SYSMON_INTERVAL_FAST=2000
 # SYSMON_INTERVAL_SLOW=10000
-# KB_LAYOUT=us,ru             # graphite is applied to the TOTEM only
+# KB_LAYOUT=us,ru             # graphite is applied to the TOTEM and ErgoDox only
 # AUTOSTART_HYPRIDLE=0         # next login
 # AUTOSTART_WALLPAPER=1
 # WALLPAPER=                   # seeds hypr/wallpaper.conf on first run

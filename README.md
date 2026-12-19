@@ -234,7 +234,7 @@ SYSMON_INTERVAL_FAST=2000
 SYSMON_INTERVAL_SLOW=10000
 
 # Read by hypr/hyprland.lua.
-KB_LAYOUT=us,ru            # graphite is applied to the TOTEM only (hypr/hyprland.lua)
+KB_LAYOUT=us,ru            # graphite is applied to the TOTEM and ErgoDox only (hypr/hyprland.lua)
 AUTOSTART_HYPRIDLE=0       # takes effect at the next login
 AUTOSTART_WALLPAPER=1      # 0 on a machine without hyprpaper
 

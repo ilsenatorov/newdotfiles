@@ -12,7 +12,7 @@ import "../.."
 // after that the activelayout listener below keeps it current. No polling --
 // which is also why there is no Caps Lock indicator: Hyprland emits no event
 // for key states, and a 1s `hyprctl` poll for it was not worth the spawns.
-// The us/ru layouts (and graphite on the TOTEM) come from hypr/hyprland.lua, unchanged
+// The us/ru layouts (and graphite on the TOTEM and ErgoDox) come from hypr/hyprland.lua, unchanged
 // here -- this only displays what Hyprland reports.
 Text {
     id: root

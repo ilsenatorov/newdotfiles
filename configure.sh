@@ -139,7 +139,7 @@ keyboard() {
 	local cur picked
 	cur=$(get KB_LAYOUT "")
 	cur=${cur:-us,ru}
-	# graphite is not offered: hypr/hyprland.lua applies it to the TOTEM only.
+	# graphite is not offered: hypr/hyprland.lua applies it to the TOTEM and ErgoDox only.
 	picked=$(printf '%s\n' us ru ua de fr es it pl gb | current_first "$cur" |
 		pick --no-limit --selected="$cur" \
 			--header "Keyboard layouts (x toggles; both Shifts cycle them)" | commas) || return 0
