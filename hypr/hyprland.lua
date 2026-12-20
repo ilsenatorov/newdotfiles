@@ -225,7 +225,7 @@ hl.config({
 })
 
 -- graphite (xkb/symbols/graphite) only on the TOTEM and the ErgoDox EZ, when connected.
-for _, name in ipairs({ "totem", "zsa-technology-labs-ergodox-ez", "zsa-technology-labs-ergodox-ez-keyboard" }) do
+for _, name in ipairs({ "totem", "totem-keyboard", "zsa-technology-labs-ergodox-ez", "zsa-technology-labs-ergodox-ez-keyboard" }) do
     hl.device({
         name       = name,
         kb_layout  = "graphite,us,ru",
