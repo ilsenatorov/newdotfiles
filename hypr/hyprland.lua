@@ -469,10 +469,11 @@ else
     -- ws_pins (workspace id -> monitor name) overrides the split; it comes from
     -- the display panel through monitor-layout.py, and a pin on a screen that
     -- isn't up falls back to the split.
+    -- Rules can only be disabled, never removed, so one rule per
+    -- workspace/monitor pair is kept and toggled instead of made anew.
     local ws_rules, ws_pins = {}, {}
     local function distribute_workspaces()
-        for _, rule in ipairs(ws_rules) do rule:set_enabled(false) end
-        ws_rules = {}
+        for _, rule in pairs(ws_rules) do rule:set_enabled(false) end
 
         local screens = {}
         for _, m in ipairs(hl.get_monitors()) do
@@ -506,7 +507,9 @@ else
             for _ = 1, count do
                 local id = tostring(ws)
                 local target = is_up[ws_pins[id]] and ws_pins[id] or name
-                ws_rules[#ws_rules + 1] = hl.workspace_rule({ workspace = id, monitor = target })
+                local key = id .. "@" .. target
+                if ws_rules[key] then ws_rules[key]:set_enabled(true)
+                else ws_rules[key] = hl.workspace_rule({ workspace = id, monitor = target }) end
                 local existing = hl.get_workspace(id)
                 if existing and existing.monitor and existing.monitor.name ~= target then
                     hl.dispatch(hl.dsp.workspace.move({ workspace = id, monitor = target }))
@@ -520,14 +523,12 @@ else
         ws_pins = pins
         distribute_workspaces()
     end
-    -- Deferred so the event's layout (and monitor-layout.py --restore) settles first.
-    local function schedule_distribute()
+    -- Start, reload and hotplug are left to monitor-layout.py --restore, which
+    -- pins (and so distributes) once the remembered layout is back; running
+    -- here too split on the interim auto layout and moved workspaces twice.
+    hl.on("monitor.layout_changed", function()
         hl.timer(distribute_workspaces, { timeout = 500, type = "oneshot" })
-    end
-    for _, event in ipairs({ "hyprland.start", "config.reloaded", "monitor.added",
-                             "monitor.removed", "monitor.layout_changed" }) do
-        hl.on(event, schedule_distribute)
-    end
+    end)
 end
 
 hl.window_rule({

@@ -212,11 +212,13 @@ def main():
                 layout = data["profiles"][args.apply]
                 pins = data.get("profile_workspaces", {}).get(args.apply)
             else:
-                # Always, even with nothing to restore: Lua's pins are for the
-                # previous display set, and a config reload clears them.
-                pin_workspaces(data.get("workspaces", {}).get(key, {}), monitors)
+                # Always pin, even with nothing to restore: Lua's pins are for the
+                # previous display set, and a config reload clears them. Pinning
+                # after apply() keeps the split from running on the stale layout.
+                pins = data.get("workspaces", {}).get(key, {})
                 layout = previous
                 if not layout or snapshot(monitors, previous) == layout:
+                    pin_workspaces(pins, monitors)
                     return
             # A workspace-only edit shouldn't modeset every screen.
             if args.set is None or layout != snapshot(monitors, previous):
