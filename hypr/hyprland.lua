@@ -44,6 +44,18 @@ local monitors = M.monitors and #M.monitors > 0 and M.monitors or {
 for _, m in ipairs(monitors) do
     hl.monitor(m)
 end
+-- On reload the catch-all puts every screen on `auto` until --restore runs a
+-- moment later; keep live screens where they are instead. Mirrors still jump.
+if monitors ~= M.monitors then
+    for _, m in ipairs(hl.get_monitors({ all = true })) do
+        if not m.enabled then
+            hl.monitor({ output = m.name, disabled = true })
+        elseif not m.is_mirror and m.width > 0 then
+            hl.monitor({ output = m.name, position = m.x .. "x" .. m.y, scale = m.scale, transform = m.transform,
+                         mode = string.format("%dx%d@%.5f", m.width, m.height, m.refresh_rate) })
+        end
+    end
+end
 
 local function restore_monitor_layout()
     hl.exec_cmd("python3 " .. os.getenv("HOME") .. "/dotfiles/hypr/scripts/monitor-layout.py --restore")
