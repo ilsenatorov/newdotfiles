@@ -300,7 +300,9 @@ Item {
         function onRawEvent(event) {
             if (event.name === "submap") root.submap = event.data;
             else if (root.layoutEvents.includes(event.name)) refreshToplevels.restart();
-            else if (["monitoraddedv2", "monitorremovedv2", "configreloaded"].includes(event.name))
+            // workspacev2 is credited to whichever monitor Quickshell thinks has focus, which is
+            // wrong when the switch crosses monitors; re-read each monitor's real active workspace.
+            if (["monitoraddedv2", "monitorremovedv2", "configreloaded", "workspacev2", "focusedmonv2"].includes(event.name))
                 Hyprland.refreshMonitors();
         }
     }
