@@ -12,7 +12,48 @@
       "~/Projects/kb"
     ]
   },
-  "model": "sonnet",
+  "model": "opus",
+  "skillOverrides": {
+    "anthropic-skills:pdf": "off",
+    "anthropic-skills:pptx": "off",
+    "anthropic-skills:xlsx": "off",
+    "anthropic-skills:computer-use": "off",
+    "anthropic-skills:built-in-browser": "off",
+    "anthropic-skills:chrome-browser": "off",
+    "anthropic-skills:google-workspace": "off",
+    "anthropic-skills:morning": "off",
+    "anthropic-skills:import-memory": "off",
+    "anthropic-skills:deep-research": "off"
+  },
+  "deniedMcpServers": [
+    {
+      "serverName": "claude.ai Canva"
+    },
+    {
+      "serverName": "claude.ai ChEMBL"
+    },
+    {
+      "serverName": "claude.ai Clinical Trials"
+    },
+    {
+      "serverName": "claude.ai Figma"
+    },
+    {
+      "serverName": "claude.ai Google Slides"
+    },
+    {
+      "serverName": "claude.ai Metricool Social Media Management"
+    },
+    {
+      "serverName": "claude.ai Trimble SketchUp"
+    },
+    {
+      "serverName": "claude.ai bioRxiv"
+    },
+    {
+      "serverName": "claude.ai composio"
+    }
+  ],
   "statusLine": {
     "type": "command",
     "command": "python3 ~/dotfiles/claude/statusline.py",
@@ -54,7 +95,6 @@
       "effortLevel": "high"
     }
   },
-  "advisorModel": "claude-opus-5-5",
   "pluginConfigs": {
     "ponytail@ponytail": {
       "options": {
@@ -100,46 +140,5 @@
       "**Org-specific CLIs**: None configured — local system tools are routine. The user reaches their own home server and university compute clusters through ssh aliases"
     ]
   },
-  "voiceEnabled": true,
-  "skillOverrides": {
-    "anthropic-skills:pdf": "off",
-    "anthropic-skills:pptx": "off",
-    "anthropic-skills:xlsx": "off",
-    "anthropic-skills:computer-use": "off",
-    "anthropic-skills:built-in-browser": "off",
-    "anthropic-skills:chrome-browser": "off",
-    "anthropic-skills:google-workspace": "off",
-    "anthropic-skills:morning": "off",
-    "anthropic-skills:import-memory": "off",
-    "anthropic-skills:deep-research": "off"
-  },
-  "deniedMcpServers": [
-    {
-      "serverName": "claude.ai Canva"
-    },
-    {
-      "serverName": "claude.ai ChEMBL"
-    },
-    {
-      "serverName": "claude.ai Clinical Trials"
-    },
-    {
-      "serverName": "claude.ai Figma"
-    },
-    {
-      "serverName": "claude.ai Google Slides"
-    },
-    {
-      "serverName": "claude.ai Metricool Social Media Management"
-    },
-    {
-      "serverName": "claude.ai Trimble SketchUp"
-    },
-    {
-      "serverName": "claude.ai bioRxiv"
-    },
-    {
-      "serverName": "claude.ai composio"
-    }
-  ]
+  "voiceEnabled": true
 }
