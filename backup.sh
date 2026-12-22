@@ -129,9 +129,17 @@ fi
 
 # A laptop away from home: skip quietly rather than leave a failed unit. last-success
 # isn't touched, so motd.sh still reports a backup that has really stopped.
-# shellcheck disable=SC2016 # $0 is the host, expanded by the inner bash
+# Retried for 2 minutes: a missed run fires at login, before Tailscale is connected.
+reachable() {
+	local deadline=$((SECONDS + ${BACKUP_WAIT:-120}))
+	# shellcheck disable=SC2016 # $0 is the host, expanded by the inner bash
+	until timeout 5 bash -c ': </dev/tcp/$0/22' "$1" 2>/dev/null; do
+		((SECONDS < deadline)) || return 1
+		sleep 5
+	done
+}
 if [[ $repo =~ ^sftp:([^@]+@)?([^:/]+) ]] &&
-	! timeout 5 bash -c ': </dev/tcp/$0/22' "${BASH_REMATCH[2]}" 2>/dev/null; then
+	! reachable "${BASH_REMATCH[2]}"; then
 	echo "${BASH_REMATCH[2]} is unreachable, skipping this run" >&2
 	exit 0
 fi
