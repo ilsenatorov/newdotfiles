@@ -228,6 +228,9 @@ BAR_RIGHT=network,bluetooth,audio,notifications,status,language
 
 # Expensive pollers. 0 disables the poller outright, not just the widget.
 SVC_WEATHER=1
+WEATHER_LAT=52.52          # weather is off until both are set
+WEATHER_LON=13.41
+HOMESERVER=user@host       # ssh login; blank hides the homeserver from bar and dashboard
 SVC_CLAUDE_USAGE=1
 SVC_GPU=1
 SYSMON_INTERVAL_FAST=2000

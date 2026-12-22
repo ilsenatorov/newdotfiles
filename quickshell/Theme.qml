@@ -24,27 +24,21 @@ Singleton {
     // 340mm-wide screen (~143 DPI), so anything under 14px is genuinely hard
     // to read at a glance -- a smaller/closer panel is exactly what UI_SCALE
     // is for.
-    readonly property int fsClock: Math.round(64 * s)
-    readonly property int fsDate: Math.round(15 * s)
     readonly property int fsLabel: Math.round(14 * s)
     readonly property int fsValue: Math.round(15 * s)
 
     // The dashboard PanelWindow (SUPER+G) is fixed at cardW+inset*2 x
-    // cardH+inset*2 -- a four-column tile grid sized for its fullest state
-    // (GPU, weather and Claude tiles all present) so it never renegotiates
-    // layer-shell geometry while open. The inset is headroom for the drop shadow.
+    // cardH+inset*2, so it never renegotiates layer-shell geometry while open.
+    // The inset is headroom for the drop shadow.
     readonly property int cardW: Math.round(1040 * s)
-    // The forecast/Claude row (166 + one 12px gap, unscaled) is dropped when
-    // both services are off, so the card does not leave an empty strip.
-    readonly property bool dashBottom: Local.svcWeather || Local.svcClaudeUsage
-    readonly property int cardH: Math.round((dashBottom ? 860 : 860 - 178) * s)
+    // Without a homeserver the home row (184 + one 12px gap, unscaled) goes.
+    readonly property bool dashHome: Local.homeserver !== ""
+    readonly property int cardH: Math.round((dashHome ? 860 : 860 - 196) * s)
 
     // SUPER+T i's ask-a-quick-question overlay. Fixed size like the dashboard,
     // sized to show a full back-and-forth conversation, not just one answer.
     readonly property int askW: Math.round(760 * s)
     readonly property int askH: Math.round(640 * s)
-    readonly property int footerRow: Math.round(22 * s)
-    readonly property int barRow: Math.round(22 * s)
     readonly property int inset: Math.round(12 * s)
 
     readonly property int radius: 12
@@ -112,7 +106,6 @@ Singleton {
 
     // ---- panels -----------------------------------------------------------
     readonly property int panelW: Math.round(340 * s)
-    readonly property int panelGap: Math.round(8 * s)
 
     // ---- media ------------------------------------------------------------
     // Cover art in panels/MediaPanel.qml, and how much of the bar the
@@ -131,11 +124,9 @@ Singleton {
     // ---- per-module bar colors, ported 1:1 from waybar/style.css ---------
     // Fixed semantics from matugen/base.json: the wallpaper never moves these,
     // same values the bar and notifications have always used.
-    readonly property color pink: Colors.baseRedBright
     readonly property color purple: Colors.baseMagenta
     readonly property color blue: Colors.baseBlue
     readonly property color cyan: Colors.baseCyan
-    readonly property color teal: Colors.baseCyanBright
     readonly property color green: Colors.baseGreen
     readonly property color orange: Colors.baseOrange
     readonly property color blueGray: Colors.baseDim
@@ -157,7 +148,8 @@ Singleton {
     readonly property color windowBorder: rule
     readonly property color windowShadow: Colors.baseShadow
     readonly property color fg: Colors.baseFg
-    readonly property color dim: Colors.baseDim
+    // Lightened: the base dim is about 4.2:1 on a tile, under the 4.5:1 for small text.
+    readonly property color dim: Qt.lighter(Colors.baseDim, 1.2)
     readonly property color rule: Colors.baseBorder
     readonly property color track: Qt.alpha(Colors.baseBorder, 0.35)
     readonly property color divider: Qt.alpha(Colors.baseBorder, 0.5)
@@ -181,7 +173,7 @@ Singleton {
     readonly property int durRow: 260
     readonly property int durExpand: 380
     readonly property int durBar: 450
-    readonly property int durStagger: 40
+    readonly property int durStagger: 25
     // ui/Panel.qml's droplet: long enough to read as liquid, not a flicker.
     readonly property int durMorphIn: 620
     readonly property int durMorphOut: 300

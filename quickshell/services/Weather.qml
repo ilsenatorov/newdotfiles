@@ -9,11 +9,6 @@ import ".."
 Singleton {
     id: root
 
-    // Saarbrücken, hardcoded on purpose. Open-Meteo needs a coordinate, and a
-    // fixed one means this never IP-geolocates or talks to a second service.
-    readonly property real latitude: 49.23262
-    readonly property real longitude: 7.00982
-
     property real tempC: 0
     property int code: -1
     property bool isDay: true
@@ -48,8 +43,8 @@ Singleton {
         id: proc
         command: ["curl", "-sS", "--max-time", "12",
             "https://api.open-meteo.com/v1/forecast"
-                + "?latitude=" + root.latitude
-                + "&longitude=" + root.longitude
+                + "?latitude=" + Local.weatherLat
+                + "&longitude=" + Local.weatherLon
                 + "&current=temperature_2m,weather_code,is_day"
                 + "&hourly=temperature_2m,precipitation_probability,weather_code,is_day"
                 + "&forecast_hours=24&timeformat=unixtime&timezone=auto"]

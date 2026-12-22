@@ -11,6 +11,7 @@
 #
 #   motd.sh                     print the board
 #   motd.sh --issues            print only the problems, one per line (motd-alert.sh)
+#   motd.sh --json              the same facts for quickshell/scripts/home.sh
 #   motd.sh --refresh-updates   recount pending updates (spawned by the board)
 set -uo pipefail
 
@@ -56,6 +57,7 @@ printf -v now '%(%s)T' -1
 # numbers anyway.
 issues=()
 rows=()
+disks=()
 
 row() {
 	local line
@@ -170,6 +172,7 @@ while read -r src size used avail target; do
 	pct=$((used * 100 / (used + avail)))
 	((pct >= 90)) && issues+=("$target over 90% full")
 	read -r used_h size_h < <(numfmt --to=iec "$used" "$size" | xargs)
+	disks+=("$target|$used|$avail")
 	name=$target
 	((${#name} > label_w)) && name="…${name: -$((label_w - 1))}"
 	row "$name" "$(meter "$pct")  $dim$used_h / $size_h$off"
@@ -198,6 +201,7 @@ if [ -s "$HOME/.config/dotfiles/backup-repo" ]; then
 fi
 
 services=()
+container_items=()
 add_service() {
 	local name=${id%.service}
 	case $active in
@@ -297,6 +301,7 @@ if command -v docker >/dev/null && [ "$(systemctl is-active docker 2>/dev/null)"
 		done <<<"$containers"
 		((stopped)) && items+=("off:$stopped stopped")
 		((${#items[@]})) || items=("off:no containers")
+		container_items=("${items[@]}")
 		dots docker "${items[@]}"
 	else
 		issues+=("docker is not responding")
@@ -341,6 +346,24 @@ fi
 if [ "${1:-}" = "--issues" ]; then
 	((${#issues[@]})) && printf '%s\n' "${issues[@]}"
 	exit 0
+fi
+
+if [ "${1:-}" = "--json" ]; then
+	read -r updates 2>/dev/null <"$updates_file" || updates=-1
+	read -r last_backup 2>/dev/null <"$HOME/.local/state/backup/last-success" || last_backup=0
+	list() { (($#)) && printf '%s\n' "$@"; }
+	jq -cn --arg host "$host" --argjson up "$up" --argjson load "$load1" --argjson cores "$cores" \
+		--argjson temp "${deg:-0}" --argjson memUsed "$((mem_used * 1024))" --argjson memTotal "$((mem_total * 1024))" \
+		--argjson updates "$updates" --argjson lastBackup "$last_backup" \
+		--arg disks "$(list "${disks[@]}")" --arg services "$(list "${services[@]}")" \
+		--arg containers "$(list "${container_items[@]}")" --arg issues "$(list "${issues[@]}")" '
+		def lines: split("\n") | map(select(. != ""));
+		def states: lines | map(capture("^(?<state>[a-z]+):(?<name>.*)$")) | map(select(.state != "off"));
+		$ARGS.named + {
+			disks: ($disks | lines | map(split("|") | {target: .[0], used: (.[1] | tonumber), avail: (.[2] | tonumber)})),
+			services: ($services | states), containers: ($containers | states), issues: ($issues | lines)
+		}'
+	exit
 fi
 
 # --- ssh --------------------------------------------------------------------

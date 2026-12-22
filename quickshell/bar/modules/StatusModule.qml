@@ -3,36 +3,39 @@ import "../.."
 import "../../services"
 
 // Things that are on and easy to forget: caffeine (idle inhibited), a
-// running screen recording, and sync with the homeserver (whenever Syncthing
-// runs here). The rest hide when off -- the bar has no idle placeholder for
+// running screen recording, and the house (services/Home.qml: homeserver, sync,
+// tailnet, backup). The rest hide when off -- the bar has no idle placeholder for
 // "nothing unusual". Click the recording to stop it, click the cup to let the
 // machine sleep again.
 Row {
     id: root
 
     // Read by bar/ModuleRow.qml to hide the whole entry.
-    readonly property bool shown: Caffeine.enabled || Recorder.recording || Sync.state !== "off"
-    signal syncRequested
+    readonly property bool shown: Caffeine.enabled || Recorder.recording || Home.shown
+    signal homeRequested
 
     height: Theme.barHeight
     spacing: Math.round(8 * Theme.s)
 
-    // Green 0: safe to turn the machine off. Yellow N: items still to copy either
-    // way. Red: the homeserver is unreachable.
+    // Dim: all well. Yellow N: items still syncing. Red: the worst problem, in a word or two.
     Text {
-        visible: Sync.state !== "off"
+        visible: Home.shown
         height: parent.height
         verticalAlignment: Text.AlignVCenter
         font.family: Theme.font
         font.pixelSize: Theme.fsBar
-        text: Sync.state === "offline" ? "󰅤 offline" : Sync.paused ? "󰏤 paused" : "󰓦 " + (Sync.state.split(" ")[1] ?? "0")
-        color: Sync.state === "offline" ? Theme.red : Sync.paused ? Theme.dim : Sync.state === "synced" ? Theme.green : Theme.yellow
+        readonly property var problem: Home.problems[0] ?? null
+        readonly property bool syncing: Sync.state.startsWith("syncing")
+        text: "󰋜" + (problem ? " " + problem.short : Sync.paused ? " 󰏤" : syncing ? " " + Sync.state.split(" ")[1] : "")
+        color: problem ? Theme.red : syncing ? Theme.yellow : Theme.blueGray
 
-        // Left: details panel. Right: pause / resume.
+        Behavior on color { ColorAnimation { duration: Theme.durFade } }
+
+        // Left: details panel. Right: pause / resume sync.
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: mouse => mouse.button === Qt.RightButton ? Sync.toggle() : root.syncRequested()
+            onClicked: mouse => mouse.button === Qt.RightButton ? Sync.toggle() : root.homeRequested()
         }
     }
 

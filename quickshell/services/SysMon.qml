@@ -17,14 +17,10 @@ Singleton {
     property real ramTotalBytes: 0
     property real ramCacheBytes: 0    // reclaimable page cache, part of "available"
     property real tempC: 0
-    property real disk: 0
-    property real diskFreeBytes: 0
     property real swapUsedBytes: 0
     property real swapTotalBytes: 0
     property real uptimeSeconds: 0
     property real load1: 0
-    property real load5: 0
-    property real load15: 0
     property int cores: 1
     property real netUp: 0            // bytes/sec
     property real netDown: 0
@@ -65,14 +61,13 @@ Singleton {
     property real gpuTempC: 0
     property real gpuVramUsedBytes: 0
     property real gpuVramTotalBytes: 0
-    // Optional nvidia-smi fields: -1 when the card reports [N/A].
+    // -1 when the card reports [N/A].
     property real gpuPowerW: -1
-    property real gpuPowerLimitW: -1
-    property real gpuFanFrac: -1
 
     // Expanded -> 2s, collapsed -> 10s. Collapsed there is nothing to look at,
     // but staying warm means expanding never animates from stale values.
     property bool fast: false
+    onFastChanged: if (fast) poll.triggered()
 
     // Only sampled while the SUPER+G dashboard overlay is actually open:
     // scripts/topprocs.py runs for exactly that long.
@@ -90,17 +85,6 @@ Singleton {
 
     // Local, real filesystems: [{target, size, used}] in bytes. `/` first.
     property var mounts: []
-
-    // Static machine identity for the dashboard's fastfetch-style header --
-    // sampled once at startup, never changes without a reboot/shell change.
-    property string hostname: ""
-    property string osName: ""
-    property string kernelVersion: ""
-    property string shellName: ""
-
-    readonly property real tempMin: 30
-    readonly property real tempMax: 95
-    readonly property real tempFrac: Math.max(0, Math.min(1, (tempC - tempMin) / (tempMax - tempMin)))
 
     property string tempPath: ""
     property string netIface: ""
@@ -169,30 +153,14 @@ Singleton {
             onStreamFinished: {
                 let iface = "";
                 try { iface = JSON.parse(text)[0]?.dev ?? ""; } catch (e) {}
-                if (iface !== root.netIface || iface === "") {
-                    root.prevRx = -1;
-                    root.prevTx = -1;
-                    root.netUp = 0;
-                    root.netDown = 0;
-                }
+                if (iface === root.netIface) return;
+                root.prevRx = -1;
+                root.prevTx = -1;
+                root.netUp = 0;
+                root.netDown = 0;
                 root.netIface = iface;
                 netView.reload();
                 root.sampleNet();
-            }
-        }
-    }
-
-    // hostname / kernel / distro / shell, tab-separated in one process.
-    Process {
-        running: true
-        command: ["sh", "-c", "hostname; uname -r; sh -c '. /etc/os-release 2>/dev/null; echo \"$PRETTY_NAME\"'; basename \"$SHELL\""]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const lines = text.trim().split("\n");
-                root.hostname = lines[0] ?? "";
-                root.kernelVersion = lines[1] ?? "";
-                root.osName = lines[2] ?? "";
-                root.shellName = lines[3] ?? "";
             }
         }
     }
@@ -288,9 +256,6 @@ Singleton {
                     if (!m || Number(m[1]) <= 0) continue;
                     const d = { target: m[4], size: Number(m[1]), used: Number(m[2]), avail: Number(m[3]) };
                     if (d.target === "/") {
-                        // df's Use% is used/(used+avail), excluding root-reserved blocks.
-                        root.disk = d.used / (d.used + d.avail);
-                        root.diskFreeBytes = d.avail;
                         out.unshift(d);
                     } else {
                         out.push(d);
@@ -303,13 +268,12 @@ Singleton {
 
     Process {
         id: gpuProc
-        command: ["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw,power.limit,fan.speed",
+        command: ["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw",
                   "--format=csv,noheader,nounits"]
         stdout: StdioCollector {
             onStreamFinished: {
-                // "12, 512, 2048, 47, 26.8, 250.0, 41" -- util%, vram used/total
-                // in MiB, temp C, power draw/limit W, fan %. The last three are
-                // [N/A] on some cards (laptops, passively cooled) -> -1.
+                // "12, 512, 2048, 47, 26.8" -- util%, vram used/total
+                // in MiB, temp C, power draw W. The last is [N/A] on some cards -> -1.
                 const f = text.trim().split("\n")[0].split(",").map(s => parseFloat(s.trim()));
                 if (f.length < 4 || f.slice(0, 4).some(isNaN)) return;
                 root.gpuUtil = f[0] / 100;
@@ -317,8 +281,6 @@ Singleton {
                 root.gpuVramTotalBytes = f[2] * 1024 * 1024;
                 root.gpuTempC = f[3];
                 root.gpuPowerW = isNaN(f[4]) ? -1 : f[4];
-                root.gpuPowerLimitW = isNaN(f[5]) ? -1 : f[5];
-                root.gpuFanFrac = isNaN(f[6]) ? -1 : f[6] / 100;
             }
         }
     }
@@ -379,8 +341,6 @@ Singleton {
 
         const l = loadView.text().split(/\s+/).map(parseFloat);
         if (!isNaN(l[0])) root.load1 = l[0];
-        if (!isNaN(l[1])) root.load5 = l[1];
-        if (!isNaN(l[2])) root.load15 = l[2];
     }
 
     function sampleNet(): void {
@@ -418,6 +378,7 @@ Singleton {
     }
 
     Timer {
+        id: poll
         running: true
         repeat: true
         triggeredOnStart: true
@@ -435,6 +396,8 @@ Singleton {
             uptimeView.reload();
             loadView.reload();
             root.sampleMisc();
+            netView.reload();
+            root.sampleNet();
             root.pushHistory();
             if (!routeProc.running) routeProc.running = true;
             if (Local.svcGpu && root.gpuAvailable) gpuProc.running = true;

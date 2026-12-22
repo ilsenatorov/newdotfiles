@@ -3,7 +3,7 @@ import ".."
 import "../services"
 
 // Next-24h strip from Weather.hourly: condition glyphs and temperatures every
-// 3h along the top, a smoothed temperature curve with a soft fill, and
+// 3 or 6h along the top, a smoothed temperature curve with a soft fill, and
 // precipitation-probability bars along the bottom. Repaints only when a new
 // forecast lands (every 15 min).
 Item {
@@ -11,9 +11,11 @@ Item {
 
     readonly property var hours: Weather.hourly
 
-    readonly property int fsSmall: Math.round(12 * Theme.s)
+    readonly property int fsSmall: Math.round(13 * Theme.s)
     readonly property int fsIcon: Math.round(18 * Theme.s)
     readonly property real step: width / Math.max(1, hours.length)
+    // Hours between labels; a one-column tile has no room for eight.
+    readonly property int every: width < Math.round(400 * Theme.s) ? 6 : 3
     function xAt(i: int): real { return step * (i + 0.5); }
     readonly property real lo: hours.length ? Math.min(...hours.map(p => p.temp)) : 0
     readonly property real hi: hours.length ? Math.max(...hours.map(p => p.temp)) : 0
@@ -88,11 +90,11 @@ Item {
             ctx.lineJoin = "round";
             ctx.stroke();
 
-            // Every 3h: a dot on the curve. The labels above/below it are
+            // Every labelled hour: a dot on the curve. The labels above/below it are
             // QML Text (see the Repeater) -- Context2D mangles a spaced family
             // like "MesloLGS NF" and would fall back to a font without glyphs.
             ctx.fillStyle = Colors.orange;
-            for (let i = 0; i < n; i += 3) {
+            for (let i = 0; i < n; i += root.every) {
                 ctx.beginPath(); ctx.arc(xAt(i), pts[i][1], 2.5, 0, 2 * Math.PI); ctx.fill();
             }
         }
@@ -104,14 +106,14 @@ Item {
 
     onHoursChanged: canvas.requestPaint()
 
-    // Every 3h: condition glyph + temperature above the curve, hour below.
+    // Every labelled hour: condition glyph + temperature above the curve, hour below.
     Repeater {
-        model: root.hours.length < 2 ? [] : root.hours.filter((_, i) => i % 3 === 0)
+        model: root.hours.length < 2 ? [] : root.hours.filter((_, i) => i % root.every === 0)
 
         Item {
             required property var modelData
             required property int index
-            readonly property real cx: root.xAt(index * 3)
+            readonly property real cx: root.xAt(index * root.every)
 
             Column {
                 x: parent.cx - width / 2

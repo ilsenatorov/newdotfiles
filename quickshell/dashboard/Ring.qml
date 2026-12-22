@@ -88,7 +88,7 @@ Item {
         text: root.label
         color: root.color
         font.family: Theme.font
-        font.pixelSize: Math.round(12 * Theme.s)
+        font.pixelSize: Math.round(13 * Theme.s)
         font.letterSpacing: 1.5
     }
 }

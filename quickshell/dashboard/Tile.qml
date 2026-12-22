@@ -4,7 +4,7 @@ import ".."
 // One cell of the dashboard grid: a faint surface, a glyph + title header,
 // an optional caption at the header's right, and a content slot below. Owns
 // the fade-and-rise entrance so the grid assembles tile by tile (staggered
-// via `index`), the motion StatBar/Stat used to do per row.
+// via `index`, its row), the motion StatBar/Stat used to do per row.
 Item {
     id: root
 
@@ -29,7 +29,7 @@ Item {
             // Only stagger on the way in; collapsing should feel immediate.
             PauseAnimation { duration: root.shown ? root.index * Theme.durStagger : 0 }
             NumberAnimation {
-                duration: Theme.durRow
+                duration: Theme.durHover
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.easeOutQuint
             }
@@ -43,7 +43,7 @@ Item {
             SequentialAnimation {
                 PauseAnimation { duration: root.shown ? root.index * Theme.durStagger : 0 }
                 NumberAnimation {
-                    duration: Theme.durRow
+                    duration: Theme.durHover
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: Theme.easeOutQuint
                 }
@@ -76,11 +76,10 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
         }
         Text {
-            text: root.title.toUpperCase()
+            text: root.title
             color: Theme.dim
             font.family: Theme.font
-            font.pixelSize: Math.round(12 * Theme.s)
-            font.letterSpacing: 1.5
+            font.pixelSize: Math.round(13 * Theme.s)
             anchors.verticalCenter: parent.verticalCenter
         }
     }

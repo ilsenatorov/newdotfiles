@@ -18,6 +18,15 @@ Row {
         height: parent.height
         radius: Theme.radius
         color: Theme.barPill
+        clip: true
+
+        Behavior on width {
+            NumberAnimation {
+                duration: Theme.durRow
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.easeOutQuint
+            }
+        }
 
         Row {
             id: inner

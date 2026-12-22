@@ -510,6 +510,9 @@ ${probed:-# (nothing -- every default fits)
 # BAR_CENTER=media             # empty value = that pill hidden
 # BAR_RIGHT=network,bluetooth,audio,notifications,status,language
 # SVC_WEATHER=1                # 0 stops the poller, not just the widget
+# WEATHER_LAT=                 # weather is off until both are set; 2 decimals is plenty
+# WEATHER_LON=
+# HOMESERVER=                  # user@host for the bar's house icon and the dashboard
 # SVC_CLAUDE_USAGE=1
 # SVC_GPU=1
 # SYSMON_INTERVAL_FAST=2000

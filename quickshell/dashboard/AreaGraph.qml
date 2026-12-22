@@ -173,7 +173,7 @@ Item {
         visible: root.hoverIndex >= 0
         x: Math.max(0, Math.min(root.width - width, mouse.mouseX + Math.round(10 * Theme.s)))
         y: Math.round(2 * Theme.s)
-        width: tip.implicitWidth + Math.round(12 * Theme.s)
+        width: tip.implicitWidth + Math.round(13 * Theme.s)
         height: tip.implicitHeight + Math.round(6 * Theme.s)
         radius: Math.round(6 * Theme.s)
         color: Theme.windowSurface
@@ -185,7 +185,7 @@ Item {
             anchors.centerIn: parent
             textFormat: Text.StyledText
             font.family: Theme.font
-            font.pixelSize: Math.round(12 * Theme.s)
+            font.pixelSize: Math.round(13 * Theme.s)
             color: Theme.dim
             text: {
                 const i = root.hoverIndex;

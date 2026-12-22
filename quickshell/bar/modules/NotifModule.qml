@@ -15,7 +15,7 @@ Text {
     font.pixelSize: Theme.fsBar
     text: {
         if (Notifications.dnd) return "󰂛";
-        return Notifications.unread > 0 ? "󰂚 " + Notifications.unread : "󰂜";
+        return Notifications.unread > 0 ? "󰂚 " + (Notifications.unread > 9 ? "9+" : Notifications.unread) : "󰂜";
     }
     color: {
         if (Notifications.dnd) return Theme.dim;

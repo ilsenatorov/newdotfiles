@@ -15,8 +15,6 @@ Singleton {
     property date now: new Date()
     readonly property string hh: Qt.formatDateTime(now, "HH")
     readonly property string mm: Qt.formatDateTime(now, "mm")
-    readonly property string hhmm: hh + ":" + mm
-    readonly property string dateLine: Qt.formatDateTime(now, "dddd '·' dd MMM yyyy").toUpperCase()
 
     // Until just past the next minute boundary (+50ms, never just before it),
     // capped at 10s: QTimer runs on the monotonic clock, which stops during

@@ -3,10 +3,11 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import ".."
 
 // Whether the homeserver has everything this machine has, from
 // `sync-setup.sh --status`: synced | syncing N | paused | offline | off (no Syncthing).
-// Always shown in the bar where Syncthing runs: green 0 means safe to turn off.
+// Shown through the bar's house icon (services/Home.qml).
 Singleton {
     id: root
 
@@ -15,15 +16,13 @@ Singleton {
     property var folders: []
     // Panel open: poll faster, and also fetch the folder breakdown.
     property bool detailed: false
+    onDetailedChanged: if (detailed && !info.running) info.running = true
 
     readonly property bool paused: state === "paused"
+    readonly property color color: state === "offline" ? Theme.red : paused ? Theme.dim
+        : state === "synced" ? Theme.green : Theme.yellow
     readonly property real upBytes: folders.reduce((a, f) => a + f.upBytes, 0)
     readonly property real downBytes: folders.reduce((a, f) => a + f.downBytes, 0)
-    // The folder with the most bytes still moving, or null when nothing is.
-    readonly property var busiest: folders.reduce((best, f) => {
-        const b = f.upBytes + f.downBytes;
-        return b > 0 && (!best || b > best.upBytes + best.downBytes) ? f : best;
-    }, null)
 
     function toggle(): void {
         act.command = [script, paused ? "--resume" : "--pause"];

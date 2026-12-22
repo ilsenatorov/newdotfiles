@@ -260,13 +260,11 @@ ShellRoot {
     // exist from startup, not from whenever a page first mentions them.
     readonly property var eagerServices: [NightLight, Brightness, Recorder, Caffeine, Media]
 
-    // The bar is always on screen now (it wasn't, before this migration --
-    // only the dashboard corner was), so there is always something to poll
-    // for. Fast stays permanently on rather than gated on state.expanded.
+    // Only the dashboard shows machine stats; closed, the slow poll keeps its graphs warm.
     Binding {
         target: SysMon
         property: "fast"
-        value: true
+        value: state.expanded
     }
 
     // One bar per connected screen, replacing waybar (which had no `output`
@@ -425,7 +423,7 @@ ShellRoot {
                         case "audio": return audioPanelC;
                         case "media": return mediaPanelC;
                         case "notifications": return notificationsPanelC;
-                        case "sync": return syncPanelC;
+                        case "home": return homePanelC;
                         default: return null;
                         }
                     }
@@ -459,8 +457,8 @@ ShellRoot {
         Panel { title: "Now playing"; MediaPanel {} }
     }
     Component {
-        id: syncPanelC
-        Panel { title: "Sync"; SyncPanel {} }
+        id: homePanelC
+        Panel { title: "Home"; HomePanel {} }
     }
     Component {
         id: notificationsPanelC

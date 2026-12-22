@@ -55,7 +55,7 @@ Column {
                     text: modelData.detail
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: Math.round(12 * Theme.s)
+                    font.pixelSize: Math.round(13 * Theme.s)
                     elide: Text.ElideRight
                 }
             }

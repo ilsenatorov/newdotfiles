@@ -29,8 +29,14 @@ Singleton {
     readonly property var barCenter: list("BAR_CENTER", ["media"])
     readonly property var barRight: list("BAR_RIGHT", ["network", "bluetooth", "audio", "notifications", "status", "language"])
 
+    // ssh destination, e.g. user@host; empty hides the homeserver everywhere.
+    readonly property string homeserver: root.values["HOMESERVER"] || ""
+
     // Expensive pollers/services -- 0 disables outright on weak hardware.
-    readonly property bool svcWeather: bool_("SVC_WEATHER", true)
+    // Kept out of this public repo; weather stays off until both are set.
+    readonly property real weatherLat: num("WEATHER_LAT", NaN)
+    readonly property real weatherLon: num("WEATHER_LON", NaN)
+    readonly property bool svcWeather: bool_("SVC_WEATHER", true) && !isNaN(weatherLat) && !isNaN(weatherLon)
     readonly property bool svcClaudeUsage: bool_("SVC_CLAUDE_USAGE", true)
     readonly property bool svcGpu: bool_("SVC_GPU", true)
     readonly property int sysmonIntervalFast: num("SYSMON_INTERVAL_FAST", 2000)

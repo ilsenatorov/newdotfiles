@@ -35,6 +35,40 @@ Item {
     implicitWidth: row.implicitWidth
     implicitHeight: Theme.barHeight
 
+    // One highlight that slides between pills. The delegates are rebuilt whenever a
+    // workspace comes or goes, so it keeps its last place until a new one claims it.
+    property Item activePill: null
+    Binding {
+        target: highlight
+        when: root.activePill !== null
+        restoreMode: Binding.RestoreNone
+        property: "x"
+        value: root.activePill ? row.x + root.activePill.x : 0
+    }
+    Binding {
+        target: highlight
+        when: root.activePill !== null
+        restoreMode: Binding.RestoreNone
+        property: "width"
+        value: root.activePill ? root.activePill.width : 0
+    }
+    Rectangle {
+        id: highlight
+        anchors.verticalCenter: parent.verticalCenter
+        height: Theme.barHeight - Math.round(8 * Theme.s)
+        radius: Math.round(6 * Theme.s)
+        color: Colors.surface
+
+        Behavior on x {
+            NumberAnimation {
+                duration: Theme.durRow
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.easeOutQuint
+            }
+        }
+        Behavior on width { NumberAnimation { duration: Theme.durHover } }
+    }
+
     Row {
         id: row
         anchors.verticalCenter: parent.verticalCenter
@@ -73,7 +107,12 @@ Item {
                 height: Theme.barHeight - Math.round(8 * Theme.s)
                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                 radius: Math.round(6 * Theme.s)
-                color: modelData.active ? Colors.surface : "transparent"
+                color: "transparent"
+
+                readonly property bool current: modelData.active
+                onCurrentChanged: if (current) root.activePill = ws
+                Component.onCompleted: if (current) root.activePill = ws
+                Component.onDestruction: if (root.activePill === ws) root.activePill = null
 
                 WorkspaceMap {
                     id: map

@@ -4,8 +4,8 @@ import "../../services"
 
 // Now playing: player glyph + title, elided so a long track name can't shove
 // the rest of the pill around, then previous / play-pause / next buttons.
-// Hidden while no MPRIS player exists; dimmed while paused (it stays, so the
-// panel is one click away to resume). Click the title to open the media
+// Hidden while no MPRIS player exists or it has been paused a while; dimmed
+// while paused before that. Click the title to open the media
 // panel, middle-click play/pause, right-click next, scroll the player's own
 // volume (its Pipewire stream, not the sink).
 Item {
@@ -14,7 +14,19 @@ Item {
     signal clicked
 
     // Read by bar/ModuleRow.qml to hide the whole entry.
-    readonly property bool shown: Media.present
+    readonly property bool shown: Media.present && (Media.active || !idle)
+    // Paused for 5 minutes, or never played since the bar started.
+    property bool idle: true
+    Connections {
+        target: Media
+        function onActiveChanged() { if (Media.active) root.idle = false; }
+    }
+    Component.onCompleted: idle = !Media.active
+    Timer {
+        running: !Media.active && !root.idle
+        interval: 300000
+        onTriggered: root.idle = true
+    }
     height: Theme.barHeight
     implicitWidth: row.implicitWidth
     width: implicitWidth

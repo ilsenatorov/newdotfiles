@@ -11,6 +11,9 @@ Text {
 
     signal clicked
 
+    // Only while something is connected; SUPER+T b opens the page otherwise.
+    readonly property bool shown: Bt.anyConnected
+
     height: Theme.barHeight
     verticalAlignment: Text.AlignVCenter
     font.family: Theme.font
@@ -18,7 +21,7 @@ Text {
     text: {
         if (!Bt.available) return "󰂲";
         if (!Bt.powered) return "󰂲";
-        if (Bt.anyConnected) return "󰂱 (" + Bt.connectedDevices.length + ")";
+        if (Bt.anyConnected) return "󰂱" + (Bt.connectedDevices.length > 1 ? " " + Bt.connectedDevices.length : "");
         return "󰂯";
     }
 
