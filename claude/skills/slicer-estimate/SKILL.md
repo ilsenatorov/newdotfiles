@@ -1,6 +1,6 @@
 ---
 name: slicer-estimate
-description: Slice STL files with Bambu Studio for a Bambu Lab A1 with a 0.4 mm nozzle and report print time, filament weight, cost and layer count, with toolpath images that show whether fine features survive slicing. Use this whenever someone asks how long a part takes to print, how much filament it uses, whether it will slice properly, or wants to compare PETG and PLA or different settings, even if they don't mention a slicer. For a full spec-to-print workflow, use print-part, which calls this.
+description: Slice STL files with Bambu Studio for a Bambu Lab A1 with a 0.4 mm nozzle and report print time, filament weight, cost and layer count, with toolpath images that show whether fine features survive slicing. Use this whenever someone asks how long a part takes to print, how much filament it uses, whether it will slice properly, or wants to compare PETG and PLA or different settings, even if they don't mention a slicer.
 ---
 
 # Slicer estimate

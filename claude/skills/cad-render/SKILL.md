@@ -1,6 +1,6 @@
 ---
 name: cad-render
-description: Render STEP or STL parts to PNG images headlessly (no FreeCAD, no display), including assembled views and cross-sections. Use this whenever someone wants to see a 3D model, get images of a part, check how parts fit together, or look inside a part with a section view, even if they only say "show me the part" or "what does it look like". For a full spec-to-print workflow, use print-part, which calls this. To open a live interactive viewer for the user, use the show skill.
+description: Render STEP or STL parts to PNG images headlessly (no FreeCAD, no display), including assembled views and cross-sections. Use this whenever someone wants to see a 3D model, get images of a part, check how parts fit together, or look inside a part with a section view, even if they only say "show me the part" or "what does it look like". To open a live interactive viewer for the user, use the show skill.
 ---
 
 # CAD render
@@ -38,4 +38,4 @@ Read `<name>_sheet.png` first: it holds every view in one image. Open a single v
 
 ## Sharing images
 
-Say what each image shows. `SendUserFile` can fail outside a project thread. If it does, put the images in an Artifact page, as print-part does, and give the local paths too.
+Say what each image shows. `SendUserFile` can fail outside a project thread. If it does, put the images in an Artifact page, and give the local paths too.
