@@ -2,10 +2,6 @@ import QtQuick
 import ".."
 import "../services"
 
-// Next-24h strip from Weather.hourly: condition glyphs and temperatures every
-// 3 or 6h along the top, a smoothed temperature curve with a soft fill, and
-// precipitation-probability bars along the bottom. Repaints only when a new
-// forecast lands (every 15 min).
 Item {
     id: root
 
@@ -90,9 +86,7 @@ Item {
             ctx.lineJoin = "round";
             ctx.stroke();
 
-            // Every labelled hour: a dot on the curve. The labels above/below it are
-            // QML Text (see the Repeater) -- Context2D mangles a spaced family
-            // like "MesloLGS NF" and would fall back to a font without glyphs.
+            // Labels are QML Text: Context2D can't handle a font family with spaces, so the glyphs would be missing.
             ctx.fillStyle = Colors.orange;
             for (let i = 0; i < n; i += root.every) {
                 ctx.beginPath(); ctx.arc(xAt(i), pts[i][1], 2.5, 0, 2 * Math.PI); ctx.fill();

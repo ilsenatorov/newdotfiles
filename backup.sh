@@ -127,9 +127,7 @@ if [ "${1:-}" = "--browse" ]; then
 	exec restic mount "$HOME/Backups"
 fi
 
-# A laptop away from home: skip quietly rather than leave a failed unit. last-success
-# isn't touched, so motd.sh still reports a backup that has really stopped.
-# Retried for 2 minutes: a missed run fires at login, before Tailscale is connected.
+# Quiet when away (motd.sh still reports a stale backup); 2 min of retries because Tailscale starts after login.
 reachable() {
 	local deadline=$((SECONDS + ${BACKUP_WAIT:-120}))
 	# shellcheck disable=SC2016 # $0 is the host, expanded by the inner bash
@@ -158,14 +156,12 @@ excludes=(.venv venv node_modules __pycache__ .next .ruff_cache .mypy_cache .pyt
 args=()
 for e in "${excludes[@]}"; do args+=(--exclude "$e"); done
 
-# A crashed run's lock would block us for the full 2h and hold up every later backup.
-# Without --remove-all this only clears locks that are stale, never a running job's.
+# A crashed run's lock would block for 2h; without --remove-all this only clears stale ones.
 restic unlock --quiet
 
 code=0
 restic backup --retry-lock 2h --host "$host" --files-from "$conf/backup-paths" "${args[@]}" --quiet || code=$?
-# 3 means some files couldn't be read, usually ones that changed mid-run; the snapshot is
-# still good, and it's the next hourly or daily run that picks them up.
+# 3 = some files changed while being read; the snapshot is still good.
 if [ "$code" -ne 0 ] && [ "$code" -ne 3 ]; then
 	exit "$code"
 fi

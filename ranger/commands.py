@@ -80,18 +80,3 @@ class zoxide_jump(Command):
         stdout, _ = process.communicate()
         if process.returncode == 0 and stdout:
             self.fm.cd(os.fsdecode(stdout.removesuffix(b'\n')))
-
-class gdrive(Command):
-    """
-    Uploads the selected files to google drive via gdrive
-    """
-    def execute(self):
-        file = self.fm.thisfile
-        self.fm.run("gdrive upload \"{0}\" {1}".format(file.basename, self.rest(1)))
-        self.fm.notify('Done!')
-
-class ftp(Command):
-    def execute(self):
-        file = self.fm.thisfile
-        self.fm.run("scp \"{0}\" {1} pi:/mnt/ftp/storage/".format(file.basename, self.rest(1)))
-        self.fm.notify('Done!')

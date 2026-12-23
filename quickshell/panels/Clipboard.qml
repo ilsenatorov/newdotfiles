@@ -4,12 +4,6 @@ import ".."
 import Quickshell.Io
 import "../ui"
 
-// SUPER+V. Replaces rofi/clipboard.sh, which was
-// `cliphist list | rofi -dmenu -i -p Clipboard | cliphist decode | wl-copy`.
-//
-// The pipeline is unchanged -- cliphist is still the store, and the selected
-// line still goes back through `cliphist decode`. Only the middle stage
-// (rofi) is now this card.
 Picker {
     id: root
 
@@ -17,8 +11,6 @@ Picker {
     deletable: true
     cardWidth: Theme.menuW
     items: []
-    // cliphist is optional (the old script checked `command -v` and
-    // notify-send'd). An empty list here IS that message.
     emptyText: "No clipboard history -- is cliphist installed?"
 
     Process {
@@ -28,9 +20,7 @@ Picker {
 
         stdout: StdioCollector {
             onStreamFinished: {
-                // Each line is "<id>\t<preview>". `cliphist decode` wants the
-                // id, which it reads off the front of the line, so the whole
-                // line is kept as the key and only the display is trimmed.
+                // "<id>\t<preview>"; cliphist decode reads the id off the front, so the whole line is the key.
                 root.items = text.split("\n").filter(l => l.trim() !== "").map(l => ({
                             label: l.replace(/^\s*\d+\s*\t/, ""),
                             key: l
@@ -56,8 +46,7 @@ Picker {
 
     onAccepted: item => {
         root.closeRequested();
-        // Passed as an argv entry, not spliced into the shell string: a
-        // clipboard entry is arbitrary text and will contain quotes.
+        // As an argv entry: clipboard text is arbitrary and will contain quotes.
         Quickshell.execDetached(["sh", "-c", 'printf %s "$1" | cliphist decode | wl-copy', "sh", item.key]);
     }
 }

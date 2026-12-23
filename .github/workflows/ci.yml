@@ -9,21 +9,18 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
-      # Tooling before checkout: without git in the container, actions/checkout
-      # falls back to a REST tarball with no .git, leaving gitleaks no history.
+      # Before checkout: without git, actions/checkout fetches a tarball with no history for gitleaks.
       - name: install tooling
         run: |
           pacman-key --init && pacman-key --populate archlinux
-          # -Syu, not -Sy: a partial upgrade can leave libs mismatched.
-          # quickshell is here so qmllint can resolve `import Quickshell`.
+          # -Syu: a partial upgrade can leave libs mismatched. quickshell is for qmllint's imports.
           pacman -Syu --noconfirm shellcheck shfmt lua luacheck qt6-declarative \
             quickshell gitleaks git
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # gitleaks scans every commit, not just the tip
       - name: seed generated theme files
-        # Same as install.sh's "generated theme defaults" step: Colors.qml and
-        # friends are gitignored, and the QML imports them.
+        # Colors.qml and friends are gitignored, but the QML imports them.
         run: |
           cd matugen/defaults
           find . -type f | while read -r f; do
@@ -31,9 +28,7 @@ jobs:
           done
       - name: check.sh
         run: |
-          # The container runs as root over a checkout owned by the runner
-          # user; without this, git (and gitleaks, which shells out to it)
-          # refuses the repo as "dubious ownership".
+          # Root over a checkout owned by the runner user: git refuses it as "dubious ownership".
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           ./check.sh
 
@@ -43,9 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: create a non-root user
-        # install.sh refuses to run as root, and pacman also refuses to
-        # install as root without --asdeps games -- a real unprivileged user
-        # is the only way to exercise the actual install path.
+        # install.sh refuses to run as root.
         run: |
           pacman-key --init && pacman-key --populate archlinux
           useradd -m runner
@@ -57,9 +50,7 @@ jobs:
           cp -a "$GITHUB_WORKSPACE" /home/runner/dotfiles
           chown -R runner:runner /home/runner/dotfiles
       - name: run install.sh --no-packages --no-aur
-        # This smoke test proves the links/theme/per-machine-config machinery
-        # works, not that every package installs -- pacman -S for the whole
-        # desktop stack belongs in a manual/scheduled job, not every push.
+        # Tests links, theme and per-machine config; installing every package is too slow for each push.
         run: |
           su - runner -c 'cd ~/dotfiles && ./install.sh --no-packages --no-aur'
       - name: assert the install actually did its job

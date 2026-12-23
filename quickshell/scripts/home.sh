@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# Homeserver, tailnet and this machine's backup as one JSON line, for services/Home.qml.
-#   home.sh [user@server]
+# Homeserver, tailnet and backup as one JSON line: home.sh [user@server]
 set -uo pipefail
 dots=$(dirname "$(readlink -f "$0")")/../..
 
 server=null
 if [ -n "${1:-}" ]; then
-	# Sent over stdin so the server needs no matching checkout; one shared connection, not a login per poll.
+	# Sent over stdin, so the server needs no checkout.
 	# shellcheck disable=SC2016 # expanded on the server
 	out=$(timeout 15 ssh -o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 \
 		-o ControlMaster=auto -o ControlPersist=10m -o ControlPath="${XDG_RUNTIME_DIR:-/tmp}/qs-home-%C" \

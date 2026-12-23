@@ -1,7 +1,6 @@
 import QtQuick
 import ".."
 
-// Pill-shaped toggle/action button with an optional key hint in front.
 Rectangle {
     id: chip
 

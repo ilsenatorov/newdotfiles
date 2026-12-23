@@ -1,7 +1,7 @@
 import QtQuick
 import ".."
 
-// Label / value rows for a details block: rows = [["IP", "10.0.0.2"], ...].
+// rows = [["IP", "10.0.0.2"], ...]
 Column {
     id: root
 

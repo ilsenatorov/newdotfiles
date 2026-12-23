@@ -4,13 +4,7 @@ import QtQuick
 import Quickshell
 import ".."
 
-// How an app shows up in the workspace minimap (bar/modules/WorkspaceMap.qml):
-// a colour and a nerd-font glyph per Hyprland window class, plus the app's
-// real icon for the hover preview. Matched top to bottom against the class
-// (case-insensitive regex); add a row to teach it a new app. Glyphs must
-// exist in Theme.font (MesloLGS NF: Font Awesome 4.7 at U+F0xx and Material
-// Design at U+F0xxx are both there). Unknown classes get the first letter of
-// the class and a stable colour from the matugen palette.
+// First match on the window class wins; glyphs must exist in MesloLGS NF.
 Singleton {
     readonly property var table: [
         { match: /^(kitty|alacritty|foot|wezterm|ghostty|konsole|.*terminal.*)$/i, glyph: "", color: Theme.fg },

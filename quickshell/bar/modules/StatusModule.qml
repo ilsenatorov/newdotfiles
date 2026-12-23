@@ -2,11 +2,6 @@ import QtQuick
 import "../.."
 import "../../services"
 
-// Things that are on and easy to forget: caffeine (idle inhibited), a
-// running screen recording, and the house (services/Home.qml: homeserver, sync,
-// tailnet, backup). The rest hide when off -- the bar has no idle placeholder for
-// "nothing unusual". Click the recording to stop it, click the cup to let the
-// machine sleep again.
 Row {
     id: root
 

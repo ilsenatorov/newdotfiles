@@ -5,29 +5,13 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
 
-// Replaces mako. NotificationServer owns the org.freedesktop.Notifications
-// D-Bus name -- only one process can hold it, so mako's autostart had to
-// come out of hyprland.lua in the same commit that added this. `tracked`
-// mirrors mako's list of currently-visible toasts; popups are rendered by
-// ui/NotificationPopup.qml, one per entry, in shell.qml's overlay window.
-// expireTimeout is read-only on Notification (server-negotiated, not
-// settable from here), so the mako-equivalent per-urgency default timeout
-// (see Theme.notifDefaultTimeout/notifLowTimeout) is applied by each popup's
-// own dismiss timer instead -- see ui/NotificationPopup.qml.
-//
-// On top of the toasts: a history for the notification center
-// (panels/NotificationCenter.qml) and a Do Not Disturb switch. Both live in
-// ~/.local/state/quickshell-notifications/state.json -- matugen hot-reloads
-// the whole shell on every wallpaper change, and an in-memory history would
-// be wiped each time.
+// Persisted because matugen hot-reloads the whole shell on every wallpaper change.
 Singleton {
     id: root
 
     readonly property alias tracked: server.trackedNotifications
 
-    // Newest first. Each entry: { uid, appName, appIcon, image, summary,
-    // body, urgency, time } -- plain data, so it survives a reload; the live
-    // Notification object (and its actions) does not.
+    // Newest first. Plain data: the live Notification and its actions don't survive a reload.
     property var history: []
     property int unread: 0
     property bool dnd: false
@@ -36,8 +20,7 @@ Singleton {
     readonly property string path: Quickshell.env("HOME") + "/.local/state/quickshell-notifications/state.json"
     property int seq: 0
 
-    // Icon URL for a live Notification or a history entry: image wins, then
-    // appIcon, which is usually a theme icon name rather than a path.
+    // appIcon is usually a theme icon name rather than a path.
     function iconFor(e: var): string {
         if (e.image) return e.image;
         if (!e.appIcon) return "";
@@ -73,8 +56,7 @@ Singleton {
         saveTimer.restart();
     }
 
-    // Only a real file is worth keeping: image://... URLs point into this
-    // process's memory and are dead after a reload.
+    // image://... URLs point into this process's memory and are dead after a reload.
     function keepablePath(s: string): string {
         if (!s) return "";
         if (s.startsWith("/")) return "file://" + s;
@@ -111,9 +93,6 @@ Singleton {
         id: server
 
         keepOnReload: true
-        // mako had persistence off (no notification history/daemon-restart
-        // survival beyond the session) -- match that. History above is ours,
-        // not the spec's persistence.
         persistenceSupported: false
         bodySupported: true
         bodyMarkupSupported: true
@@ -126,27 +105,18 @@ Singleton {
 
         onNotification: notification => {
             root.record(notification);
-            // DND: still recorded above, just no toast. Critical ones get
-            // through anyway -- a low battery warning is not a distraction.
+            // Critical ones get through DND.
             if (root.dnd && notification.urgency !== NotificationUrgency.Critical) return;
             notification.tracked = true;
         }
     }
 
     // ---- persistence ------------------------------------------------------
-    // Debounced so a burst of notifications is one write. Whole-file rewrite
-    // through sh, the same way services/LauncherUsage.qml does it.
     Timer {
         id: saveTimer
         interval: 500
-        onTriggered: {
-            writer.command = ["sh", "-c", 'mkdir -p "$(dirname "$2")" && printf "%s" "$1" > "$2"', "write",
-                JSON.stringify({ dnd: root.dnd, unread: root.unread, history: root.history }), root.path];
-            writer.running = true;
-        }
+        onTriggered: file.setText(JSON.stringify({ dnd: root.dnd, unread: root.unread, history: root.history }))
     }
-
-    Process { id: writer }
 
     FileView {
         id: file

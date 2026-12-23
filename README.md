@@ -171,7 +171,7 @@ machine-local and left alone:
 |---|---|
 | `CLAUDE.md` | `claude/CLAUDE.md` -- global instructions |
 | `settings.json` | `claude/settings.json` -- model, theme, enabled plugins, marketplaces |
-| `skills/<name>` | `claude/skills/<name>` -- linked one by one, including the 3D printing set (`print-part`, `freecad-render`, `slicer-estimate`) |
+| `skills/<name>` | `claude/skills/<name>` -- linked one by one, including the 3D printing set (`print-part`, `cad-render`, `slicer-estimate`) |
 
 Plugins in `enabledPlugins` are `claude plugin install`ed (marketplaces from
 `extraKnownMarketplaces` first). The `kitty-images` mod (draws images Claude
@@ -355,7 +355,7 @@ literal hex of its own. The two consumers outside matugen read it directly:
   with `blend = true` -- fixed seed hues harmonized toward the wallpaper, so the
   chain stays a real rainbow while still belonging to the palette. It replaces
   powerlevel10k; the instant prompt and the git segment's clean/dirty background
-  swap have no starship equivalent, as noted at the top of the base file.
+  swap have no starship equivalent.
 * GTK3/GTK4 are configured in `gtk-3.0/` and `gtk-4.0/`; libadwaita and the GTK
   portal only read gsettings, which `hypr/scripts/gsettings-theme.sh` sets at
   session start.

@@ -2,10 +2,6 @@ import QtQuick
 import "../.."
 import "../../services"
 
-// Ported from waybar's clock module. waybar's format-alt added seconds on
-// click, but services/Time.qml (shared with the dashboard) samples at
-// minute precision, so there is nothing to toggle to here -- one format.
-// The {calendar} tooltip becomes a real Calendar panel: click opens it.
 Text {
     id: root
 

@@ -1,13 +1,5 @@
 #!/usr/bin/env bash
-# (Re)start hyprpaper on whatever hypr/wallpaper.conf points at.
-#
-# Stills only. A video wallpaper (mpvpaper) used to live here; it kept the
-# iGPU pinned at max clock and made the whole desktop sluggish with an external
-# monitor attached, because every new frame also re-ran the blur behind every
-# translucent surface. Not worth it.
-#
-# Called at session start from hypr/hyprland.lua and again by set-wallpaper.sh.
-# Idempotent: it kills any running instance first.
+# (Re)start hyprpaper on whatever hypr/wallpaper.conf points at. Stills only: video pinned the iGPU at max clock.
 set -u
 
 DOTS="${HOME}/dotfiles"
@@ -15,8 +7,7 @@ STATE="${DOTS}/hypr/wallpaper.conf"
 # Generated, so kept out of ~/.config/hypr -- that is a symlink into this repo.
 CONF="${XDG_RUNTIME_DIR:-/tmp}/hyprpaper.conf"
 
-# Read, not sourced: set-wallpaper.sh writes the path unquoted, so sourcing
-# would split a path with spaces and run the tail as a command.
+# Read, not sourced: the path is unquoted and may contain spaces.
 WALLPAPER=$(sed -n 's/^WALLPAPER=//p' "$STATE" 2>/dev/null | tail -1)
 
 wall="${1:-$WALLPAPER}"
@@ -40,10 +31,7 @@ wallpaper {
 splash = false
 PAPER
 
-# hyprpaper 0.8.4 exposes only `listactive` over IPC -- no preload/reload/unload
-# (they all return "invalid hyprpaper request") -- so changing the wallpaper
-# means rewriting the config and restarting the daemon.
-pkill -x mpvpaper 2>/dev/null || true # legacy: no longer started, may linger
+# hyprpaper 0.8.4 can't change the wallpaper over IPC, so rewrite its config and restart it.
 pkill -x hyprpaper 2>/dev/null || true
 sleep 0.3
 

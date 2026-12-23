@@ -1,7 +1,6 @@
 import QtQuick
 import ".."
 
-// "Label ........ value" across the full width.
 Item {
     id: root
 

@@ -4,19 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Backend for the SUPER+T i quick-question overlay (panels/Ask.qml). Living
-// here as a singleton -- not inside the Ask popup itself -- is what lets a
-// question keep going after the popup is closed: shell.qml destroys the Ask
-// Item (and everything owned by it) the moment the overlay closes, so a
-// Process living there would get killed mid-answer. A singleton is never
-// destroyed, so `proc` below survives closes, reopens and conversation
-// switches; Ask.qml just displays whatever state is here.
-//
-// Each conversation is a real `pi` session (its own --session-id) plus our
-// own transcript file on disk, both keyed by that id -- see sessionPath().
-// pi's own session memory is what lets a later question in the same
-// conversation pick up where it left off; our own files just mirror that on
-// screen and let us list/reload past conversations pi has no notion of.
+// A singleton, so an answer keeps coming after shell.qml destroys the closed overlay.
 Singleton {
     id: root
 
@@ -26,31 +14,19 @@ Singleton {
     function sessionPath(id) { return root.sessionsDir + "/" + id + ".jsonl"; }
     function newId() { return "qsask-" + Date.now() + "-" + Math.floor(Math.random() * 1000); }
 
-    // Past conversations, most-recent-first: [{id, createdAt}, ...]. Loaded
-    // once (below) and appended to as conversations get registered.
+    // [{id, createdAt}], newest first.
     property var sessionList: []
-    // -1 = the current, brand-new, not-yet-registered conversation. 0..N-1
-    // indexes into sessionList for a past one.
+    // -1 = a new, not yet registered conversation; else an index into sessionList.
     property int currentIndex: -1
     property string currentSessionId: root.newId()
 
-    // Whatever conversation is on screen right now.
     property var messages: []
     property string error: ""
     property bool running: false
-    // Text of the answer currently streaming in, shown live below the
-    // committed messages and folded into `messages` once the process exits.
-    // Only updated here when it belongs to the conversation on screen right
-    // now -- see _askCtx below.
+    // The streaming answer, only while its conversation is the one on screen.
     property string partialAnswer: ""
 
-    // Bookkeeping for whichever `ask()` call is in flight, kept separate from
-    // the on-screen state above so switching conversations (or closing and
-    // reopening the popup) mid-answer can't splice one conversation's reply
-    // into another's transcript. Whatever conversation the answer belongs to
-    // still gets it in its history file; it only also updates
-    // messages/partialAnswer if it's still the one on screen when the answer
-    // arrives.
+    // {sid, buffer} of the ask() in flight, so switching conversations can't mix up transcripts.
     property var _askCtx: null
 
     function parseLines(text) {
@@ -83,8 +59,6 @@ Singleton {
         }
     }
 
-    // Called when the overlay is freshly opened (SUPER+T, i) -- always starts a
-    // blank conversation, never resumes wherever it was left last time.
     function startNewConversation(): void {
         root.currentIndex = -1;
         root.currentSessionId = root.newId();
@@ -98,40 +72,36 @@ Singleton {
         const rec = {id: root.currentSessionId, createdAt: new Date().toISOString()};
         root.sessionList = [rec].concat(root.sessionList);
         root.currentIndex = 0;
-        indexWriter.command = ["sh", "-c",
-            'mkdir -p "$(dirname "$2")" && printf "%s\\n" "$1" >> "$2"',
-            "append", JSON.stringify(rec), root.indexPath];
-        indexWriter.running = true;
+        root.appendLine(root.indexPath, rec);
     }
 
-    Process { id: indexWriter }
+    function appendLine(path: string, record: var): void {
+        Quickshell.execDetached(["sh", "-c",
+            'mkdir -p "$(dirname "$2")" && printf "%s\\n" "$1" >> "$2"',
+            "append", JSON.stringify(record), path]);
+    }
 
     function appendHistory(sessionId: string, role: string, text: string): void {
-        historyWriter.command = ["sh", "-c",
-            'mkdir -p "$(dirname "$2")" && printf "%s\\n" "$1" >> "$2"',
-            "append", JSON.stringify({role: role, text: text}), root.sessionPath(sessionId)];
-        historyWriter.running = true;
+        root.appendLine(root.sessionPath(sessionId), {role: role, text: text});
     }
 
-    Process { id: historyWriter }
-
-    // Switches the conversation shown/typed-into, clamped to
-    // [-1, sessionList.length - 1]. -1 always means "start a fresh one".
     function switchTo(index: int): void {
         const clamped = Math.max(-1, Math.min(index, root.sessionList.length - 1));
         if (clamped === root.currentIndex) return;
         root.currentIndex = clamped;
         root.error = "";
-        root.partialAnswer = "";
         if (clamped === -1) {
             root.currentSessionId = root.newId();
             root.messages = [];
         } else {
             root.currentSessionId = root.sessionList[clamped].id;
+            sessionLoader.running = false;
             sessionLoader.command = ["sh", "-c", 'test -f "$1" && cat "$1"',
                 "load", root.sessionPath(root.currentSessionId)];
             sessionLoader.running = true;
         }
+        // Coming back to the conversation still being answered: show its text so far.
+        root.partialAnswer = root.running && root._askCtx.sid === root.currentSessionId ? root._askCtx.buffer : "";
     }
 
     Process {
@@ -152,13 +122,7 @@ Singleton {
         root.partialAnswer = "";
         root.running = true;
         root._askCtx = {sid: sid, buffer: ""};
-        // Run through sh -c with $1/$2 for the question/session id (never
-        // interpolated into the script string) and stdin redirected from
-        // /dev/null -- qs's own stdin isn't a closed/empty pipe, so without
-        // this pi -p sits for a few seconds waiting for piped input before
-        // answering. --mode json streams one JSON event per line as the
-        // answer is generated (rather than printing the whole answer only
-        // once it's done), which is what lets the transcript fill in live.
+        // stdin from /dev/null: otherwise pi -p waits seconds for piped input.
         proc.command = ["sh", "-c",
             'exec pi --session-id "$2" --tools read,grep,find,ls --mode json -p "$1" < /dev/null',
             "ask", question, sid];
@@ -188,8 +152,7 @@ Singleton {
         stderr: StdioCollector {
             waitForEnd: true
             onStreamFinished: {
-                // pi prints this once, the very first time a --session-id is
-                // used, to stderr -- harmless, not worth surfacing as an error.
+                // pi prints this the first time a --session-id is used; harmless.
                 const t = text.trim();
                 const ctx = root._askCtx;
                 if (t !== "" && t.indexOf("No project session found") < 0 && ctx.sid === root.currentSessionId)
@@ -212,8 +175,7 @@ Singleton {
         }
     }
 
-    // Detached, one kitty per call: a shared Process ignored every request
-    // while an earlier terminal was still open.
+    // Detached: a shared Process ignored requests while an earlier terminal was open.
     function openInTerminal(sessionId: string): void {
         Quickshell.execDetached(["kitty", "--directory", root.dotfilesDir, "-e", "sh", "-c",
             'exec pi --session-id "$1" --tools read,grep,find,ls', "term", sessionId]);

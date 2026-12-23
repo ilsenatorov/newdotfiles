@@ -2,10 +2,6 @@ import QtQuick
 import QtQuick.Shapes
 import ".."
 
-// A 270-degree arc gauge, open at the bottom, with the reading in the middle
-// and the label sitting in the gap. Drawn with Shapes rather than a Canvas so
-// it is retained geometry: the sweep animates only when the value changes and
-// costs nothing at rest (the same reason Clock's colon never pulsed).
 Item {
     id: root
 

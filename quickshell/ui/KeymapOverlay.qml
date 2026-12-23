@@ -3,19 +3,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import ".."
 
-// SUPER+A cheat sheet: the active layout's letter keys, drawn as a
-// see-through keyboard so you can keep typing underneath it (learning
-// Graphite). Follows layout switches live, same activelayout source as
-// bar/modules/Language.qml. shell.qml hosts it click-through.
-//
-// Rows are space-separated tokens, base level then shift level; a shift
-// glyph is only drawn when it isn't just the uppercase letter. Graphite
-// mirrors xkb/symbols/graphite -- keep them in sync.
-//
-// While the TOTEM is the keyboard in use it's drawn in the TOTEM's shape
-// instead. Its firmware sends qwerty keycodes, so the same rows and codes
-// apply; the outer pinky keys and thumbs are labelled by hand from its base
-// layer.
+// Rows are base then shift level; keep graphite in sync with xkb/symbols/graphite.
 Item {
     id: root
 
@@ -47,8 +35,8 @@ Item {
             ["z x c v b n m , . /", "Z X C V B N M < > ?"],
         ],
         graphite: [
-            ["` 1 2 3 4 5 6 7 8 9 0 [ ]", "~ ! @ # $ % ^ & * ( ) { }"],
-            ["b l d w z - f o u j ; = \\", "B L D W Z _ F O U J : + |"],
+            ["` 1 2 3 4 5 6 7 8 9 0 - =", "~ ! @ # $ % ^ & * ( ) _ +"],
+            ["b l d w z ; f o u j [ ] \\", "B L D W Z : F O U J { } |"],
             ["n r t s g y h a e i '", "N R T S G Y H A E I \""],
             ["x m c v q k p , . /", "X M C V Q K P < > ?"],
         ],
@@ -68,8 +56,7 @@ Item {
     readonly property int gap: Math.round(5 * Theme.s)
     readonly property int step: unit + gap
 
-    // TOTEM column stagger (in keys, down from the middle finger), outer
-    // pinky to inner index on the left, mirrored on the right.
+    // Per column, in keys, from the outer pinky in; mirrored on the right.
     readonly property var totemStagger: [0.5, 0.15, 0, 0.15, 0.3]
     // Thumbs left to right: label, evdev keycode, column, drop.
     readonly property var totemThumbs: [

@@ -5,9 +5,7 @@ import Quickshell
 import Quickshell.Io
 import ".."
 
-// Whether the homeserver has everything this machine has, from
-// `sync-setup.sh --status`: synced | syncing N | paused | offline | off (no Syncthing).
-// Shown through the bar's house icon (services/Home.qml).
+// synced | syncing N | paused | offline | off (no Syncthing), from sync-setup.sh --status.
 Singleton {
     id: root
 
@@ -29,8 +27,7 @@ Singleton {
         act.running = true;
     }
 
-    // Interactive, so its permission prompts still ask before it touches anything.
-    // The hub's address comes from Claude's memory: keep addresses out of this public repo.
+    // The hub's address comes from Claude's memory; keep addresses out of this public repo.
     function askClaude(): void {
         Quickshell.execDetached(["kitty", "--directory", Quickshell.env("HOME") + "/dotfiles", "-e",
             "claude", "--model", "haiku",

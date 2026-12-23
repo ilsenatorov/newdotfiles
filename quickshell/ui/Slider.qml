@@ -1,10 +1,6 @@
 import QtQuick
 import ".."
 
-// A horizontal 0..1 track you can click or drag -- the same look as the
-// Audio panel's volume bar (8px track, accent fill), pulled out so the media
-// scrubber, app volume and the night-light temperature share one widget.
-// It holds no state: bind `value`, react to `moved`.
 Item {
     id: root
 

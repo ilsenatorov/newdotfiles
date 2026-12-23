@@ -1,5 +1,3 @@
--- lazy.nvim plugin spec. Kept to what earns its keep: treesitter, LSP via
--- mason, completion, fuzzy-find (reuses fd/rg from .zshrc), git signs.
 return {
 	{
 		"nvim-treesitter/nvim-treesitter",
@@ -7,9 +5,7 @@ return {
 		build = ":TSUpdate",
 		config = function()
 			require("nvim-treesitter").setup({})
-			-- The main branch installs nothing by itself (and :TSUpdate only updates
-			-- what is there); nvim bundles just lua/vim/markdown. No-op once present.
-			-- Building needs tree-sitter-cli (install.sh); without it, skip quietly.
+			-- The main branch installs no parsers by itself; building them needs tree-sitter-cli.
 			if vim.fn.executable("tree-sitter") == 1 then
 				require("nvim-treesitter").install({ "bash", "python", "qmljs", "json" })
 			end
@@ -113,8 +109,7 @@ return {
 		"numToStr/Comment.nvim",
 		config = function()
 			require("Comment").setup()
-			-- <C-_> is what terminals actually send for Ctrl+/ (0x1F); kitty's
-			-- keyboard protocol delivers a real <C-/>. Map both.
+			-- Terminals send <C-_> for Ctrl+/; kitty's keyboard protocol sends a real <C-/>.
 			for _, key in ipairs({ "<C-/>", "<C-_>" }) do
 				vim.keymap.set("n", key, "gcc", { remap = true, desc = "Toggle comment" })
 				vim.keymap.set("v", key, "gc", { remap = true, desc = "Toggle comment" })

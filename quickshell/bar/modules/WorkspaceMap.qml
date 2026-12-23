@@ -3,16 +3,7 @@ import Quickshell.Widgets
 import "../.."
 import "../../services"
 
-// Scaled-down picture of one workspace's window layout. Geometry comes from
-// each toplevel's lastIpcObject (hyprctl clients: `at`/`size` in layout
-// coordinates), which Quickshell only fills in on Hyprland.refreshToplevels()
-// -- Workspaces.qml triggers that. A Hyprland group is one cell with a tab
-// strip on top, like the group bar. Each cell is coloured and labelled per
-// app from services/AppStyle.qml.
-//
-// Two sizes: the compact one sits in the bar pill under the number (size
-// it with implicitHeight; width follows the monitor's aspect), `detailed`
-// is the hover preview's big map with app icons and window titles.
+// lastIpcObject is only filled in by Hyprland.refreshToplevels(), which Workspaces.qml triggers.
 Item {
     id: root
 
@@ -34,8 +25,7 @@ Item {
         return { x: m.x + r[0], y: m.y + r[1], w: w - r[0] - r[2], h: h - r[1] - r[3] };
     }
 
-    // One cell per window, or per group. Position/size are fractions of
-    // `area`; floating cells sort last so they draw on top of the tiling.
+    // A Hyprland group is one cell; floating cells sort last to draw on top.
     readonly property var cells: {
         const a = area;
         if (!a || a.w <= 0 || a.h <= 0) return [];
@@ -90,8 +80,6 @@ Item {
         return Qt.rgba(c.r, c.g, c.b, a);
     }
 
-    // Screen outline. In the bar it is also lit like the number: urgent
-    // red, active/hovered accent.
     Rectangle {
         readonly property bool lit: !root.detailed && (root.active || root.highlighted)
         readonly property bool urgent: !root.detailed && root.workspace && root.workspace.urgent
@@ -126,8 +114,7 @@ Item {
 
             readonly property real iw: root.width - 2 * root.pad
             readonly property real ih: root.height - 2 * root.pad
-            // Snap both edges to whole pixels, then give up `gap` so
-            // neighbours stay visibly apart at this scale.
+            // Snap to whole pixels first, so the gap between neighbours stays even at this scale.
             readonly property int x0: Math.round(root.pad + modelData.x * iw)
             readonly property int y0: Math.round(root.pad + modelData.y * ih)
             readonly property int x1: Math.round(root.pad + (modelData.x + modelData.w) * iw)
@@ -139,8 +126,6 @@ Item {
             height: Math.max(2, y1 - y0 - root.gap)
 
             // ---- compact (bar) ---------------------------------------------
-            // Tinted cell with the app glyph; the focused window is filled
-            // solid with the glyph knocked out of it.
             Rectangle {
                 visible: !root.detailed
                 anchors.fill: parent
@@ -164,8 +149,6 @@ Item {
                 color: cell.modelData.focused ? Theme.windowShadow : cell.appColor
             }
 
-            // Group tab strip: one segment per member in its app colour, the
-            // visible one lit.
             Row {
                 visible: !root.detailed && cell.grouped
                 anchors { left: parent.left; right: parent.right; top: parent.top }
@@ -252,8 +235,6 @@ Item {
         }
     }
 
-    // App icon from the desktop entry, or the AppStyle glyph when there is
-    // no themed icon for the class.
     component AppGlyph: Item {
         property string cls
         property real size: Math.round(16 * Theme.s)

@@ -5,8 +5,7 @@ import Quickshell
 import Quickshell.Io
 import ".."
 
-// Homeserver, tailnet and this machine's backup, from scripts/home.sh. `problems` is what
-// the bar's house icon, its panel and the dashboard header all show, worst first.
+// `problems` is sorted worst first; the bar shows only the first.
 Singleton {
     id: root
 

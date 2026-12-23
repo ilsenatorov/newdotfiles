@@ -3,22 +3,14 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// Minute precision is deliberate: nothing on the card shows seconds, so there is
-// no reason to wake once a second. The colon's 1Hz pulse is a QML animation and
-// runs independently of this.
-//
-// Not SystemClock: on the DST fall-back (2026-10-25 02:00-03:00) its Minutes
-// precision computed a negative wait and spun at 1ms for the whole repeated
-// hour. Epoch ms never goes backwards, so this wait is never negative.
+// Not SystemClock: at the DST fall-back its Minutes precision spun at 1 ms for the whole repeated hour.
 Singleton {
     id: root
     property date now: new Date()
     readonly property string hh: Qt.formatDateTime(now, "HH")
     readonly property string mm: Qt.formatDateTime(now, "mm")
 
-    // Until just past the next minute boundary (+50ms, never just before it),
-    // capped at 10s: QTimer runs on the monotonic clock, which stops during
-    // suspend, so an uncapped wait would show a stale minute after resume.
+    // Capped at 10 s: QTimer stops during suspend, so an uncapped wait shows a stale minute after resume.
     function wait(): int {
         return Math.min(10000, 60000 - Date.now() % 60000 + 50);
     }

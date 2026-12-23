@@ -4,21 +4,6 @@ import ".."
 import "../services"
 import "../ui"
 
-// Replaces rofi-bluetooth (SUPER+T, b). Live Bluez state via
-// Quickshell.Bluetooth -- no bluetoothctl scraping -- and everything
-// bluetoothctl itself does: power, scan, discoverable, pairable, pair /
-// cancel, trust, block, wake, connect / disconnect, remove, device alias,
-// controller alias, and picking between controllers. PIN/passkey prompts
-// come from the session agent (blueman-applet), same as bluetoothctl would
-// defer to.
-//
-// Keyboard-first, mirroring the Network panel -- the hint row at the bottom
-// always shows what's live:
-//   j/k ↑/↓ move   g/G Home/End   PgUp/PgDn   ↵/Space pair+connect / disconnect
-//   c connect only   r/F5 scan   / filter   d/Del forget   t trust   b block
-//   e wake   n rename   N rename controller   u unnamed devices   i details
-//   w ←/→ power   v visible   p pairable   a next controller   Esc back/close
-// shell.qml grabs keyboard focus onto this root the moment the panel opens.
 Column {
     id: root
     width: parent ? parent.width : Theme.panelW
@@ -29,24 +14,17 @@ Column {
     readonly property int rowH: Math.round(42 * Theme.s)
     readonly property int maxRows: 7
 
-    // Every selectable row in display order: { dev } per device, then an
-    // { unnamed: n } row that reveals the nameless LE advertisers a scan
-    // turns up by the dozen. Rebuilt imperatively (resort()) like Network's
-    // list, so a device flipping state doesn't reshuffle under the cursor
-    // unless the order actually changed.
+    // Rebuilt by resort(), not bound, so a device changing state doesn't reshuffle rows under the cursor.
     property var entries: []
     property int currentIndex: -1
     readonly property var current: currentIndex >= 0 && currentIndex < entries.length ? entries[currentIndex] : null
     readonly property var currentDev: current && current.dev ? current.dev : null
     property bool showUnnamed: false
     property string orderKey: ""
-    // Until the user moves, keep re-picking the default row -- devices
-    // trickle in after the panel opens, and the first build is often just
-    // the connected ones.
+    // Devices trickle in after opening, so keep re-picking the default row until the user moves.
     property bool userMoved: false
 
-    // Disconnecting takes a second ↵/click within a few seconds, same as
-    // Network -- a stray Enter shouldn't drop your headphones.
+    // Disconnecting asks twice, so a stray Enter doesn't drop your headphones.
     property string confirmKey: ""
 
     Timer {
@@ -65,12 +43,10 @@ Column {
     property string formError: ""
     readonly property bool formOpen: formKind !== ""
 
-    // Scan while the panel is open -- but only stop on close what we started
-    // (a bluetoothctl `scan on` elsewhere keeps running).
+    // Stop on close only what we started; a scan from elsewhere keeps running.
     property bool startedScan: false
 
-    // See Network.qml's Component.onCompleted for why forceActiveFocus() is
-    // needed on top of `focus: true`.
+    // `focus: true` alone loses the race with the Loader (see Network.qml).
     Component.onCompleted: {
         root.forceActiveFocus();
         startScan();
@@ -119,17 +95,14 @@ Column {
     Timer {
         id: resortTimer
         interval: 150
-        // Device objects may have been replaced under the same address
-        // (forget, then rediscovered) -- force a real rebuild.
+        // A re-found device can have a new object under the same address, so force a rebuild.
         onTriggered: {
             root.orderKey = "";
             root.resort();
         }
     }
 
-    // Name resolution, pairing and connecting all move rows between groups
-    // without touching the device list itself; resort() is a no-op unless
-    // the order really changed.
+    // These move rows between groups without touching the device list; resort() is a no-op if nothing moved.
     Timer {
         interval: 1000
         repeat: true
@@ -186,9 +159,7 @@ Column {
         root.orderKey = key;
         root.entries = next;
 
-        // Keep the same row selected across the reshuffle; on first build
-        // (or after a filter change) start on the first idle device, so a
-        // stray Enter doesn't drop a connection.
+        // A fresh list starts on the first idle device, so a stray Enter doesn't drop a connection.
         let i = selectedKey === "" || !root.userMoved ? -1 : next.findIndex(e => entryKey(e) === selectedKey);
         if (i < 0) {
             i = next.findIndex(e => e.dev && !e.dev.connected);
@@ -197,8 +168,6 @@ Column {
         root.currentIndex = i;
     }
 
-    // ↵: pair (then trust + connect) an unknown device, connect a paired
-    // one, disconnect a connected one, cancel a pairing in progress.
     function activate(entry: var): void {
         if (!entry) return;
         if (entry.unnamed !== undefined) {
@@ -218,8 +187,7 @@ Column {
         else Bt.pairDevice(d);
     }
 
-    // c: bluetoothctl's bare `connect` -- no pairing (LE devices that don't
-    // need a bond, or ones paired from the other side).
+    // For LE devices that need no bond, or ones paired from the other side.
     function connectOnly(d: var): void {
         if (!d) return;
         if (d.connected) {
@@ -282,8 +250,7 @@ Column {
         else root.forceActiveFocus();
     }
 
-    // An empty device name resets the alias to what the device advertises
-    // (Bluez's documented behaviour for an empty Alias).
+    // Empty resets the alias to the name the device advertises.
     function submitForm(): void {
         const name = nameField.input.text.trim();
         if (root.formKind === "adapter") {
@@ -304,8 +271,7 @@ Column {
     }
 
     // ---- keys ----------------------------------------------------------------
-    // One handler for everything, as in Network.qml: keys a focused
-    // TextInput doesn't consume propagate up to here.
+    // Keys a focused TextInput doesn't consume propagate up to here.
     Keys.onPressed: event => {
         const k = event.key;
         const mods = event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier);
@@ -513,8 +479,7 @@ Column {
         onAccepted: root.activate(root.current)
     }
 
-    // Errors with no row to land on (controller rename, a device that
-    // vanished from the list).
+    // For errors with no row to land on.
     Text {
         width: parent.width
         visible: !root.formOpen && Bt.lastError !== ""

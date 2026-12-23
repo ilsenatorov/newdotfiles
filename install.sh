@@ -14,11 +14,6 @@
 #                                 ./configure.sh's pickers
 #   ./install.sh --list-packages print every package this script would install,
 #                                 one per line, and exit (used by `make doctor`)
-#
-# Everything here is idempotent: re-running it is the supported way to pick up
-# new packages after a `git pull`. It never deletes a config -- link.sh moves
-# anything real out of the way to <name>.bak-<timestamp>, and this script does
-# the same for --reconfigure.
 set -euo pipefail
 
 DOTS="${HOME}/dotfiles"
@@ -55,10 +50,7 @@ stamp="$(date +%Y%m%d-%H%M%S)"
 gpus="$(lspci -mm 2>/dev/null | grep -Ei 'VGA compatible controller|3D controller' || true)"
 has_nvidia=0
 grep -qi nvidia <<<"$gpus" && has_nvidia=1
-# Write $2 to file $1 unless it already exists, UNLESS --reconfigure was
-# passed, in which case the existing file (if any) is backed up first. Used
-# for every per-machine file this script generates: local.conf, local.lua,
-# ~/.zshrc.local. Mirrors 20-va.conf's "detect once, never overwrite" contract.
+# Writes $2 to $1 unless it exists; --reconfigure backs the old one up and rewrites it.
 write_local() {
 	dst="$1"
 	content="$2"
@@ -76,8 +68,7 @@ write_local() {
 	echo "WROTE   $dst"
 }
 
-# Symlink $2 -> $1, moving anything real at $2 aside to $2.bak-<stamp> first.
-# Already-correct links are left alone. link.sh does the same for ~/.config.
+# Symlinks $2 -> $1, moving anything real at $2 to $2.bak-<stamp>.
 link_file() {
 	if [ "$(readlink "$2" 2>/dev/null)" = "$1" ]; then
 		echo "OK      ${2#"$HOME"/}"
@@ -98,10 +89,7 @@ die() {
 	exit 1
 }
 
-# Fresh clone: seed the generated theme files from their committed snapshot so
-# the desktop is themed before the wallpaper step (or SUPER+T, w) ever runs
-# matugen. Never overwrites a file that already exists -- those are this
-# machine's actual last-set theme, not stale defaults.
+# Seed the generated theme files, never overwriting: existing ones are this machine's real colours.
 seed_theme_defaults() {
 	say "generated theme defaults"
 	while IFS= read -r -d '' src; do
@@ -120,9 +108,7 @@ seed_theme_defaults() {
 # ---------------------------------------------------------------- sanity ----
 [ "$(id -u)" -ne 0 ] || die "run as your normal user, not root (it sudos where needed)"
 
-# link.sh and every script in here hardcode ~/dotfiles, and so do the configs
-# themselves (ranger -r, matugen output paths). A clone
-# somewhere else does not work without editing all of them.
+# The scripts and configs hardcode ~/dotfiles.
 repo="$(cd "$(dirname "$0")" && pwd)"
 [ "$repo" = "$DOTS" ] || die "this repo must live at ${DOTS} (found: ${repo})"
 
@@ -135,13 +121,11 @@ if [ "$SERVER" -eq 1 ]; then
 fi
 
 # ------------------------------------------------------------- packages ----
-# Repo packages. Split so --minimal can drop the tail groups.
 PKGS_DESKTOP=(
 	# compositor + session
 	hyprland uwsm hyprlock hypridle hyprsunset hyprshot hyprpolkitagent hyprpaper
 	xdg-desktop-portal-hyprland xdg-desktop-portal-gtk polkit
-	# bar, notifications, menus, dashboard -- all quickshell now
-	# (see quickshell/); rofi is gone, its last six menus were ported
+	# bar, notifications, menus, dashboard
 	quickshell
 	# terminal, shell, prompt, files
 	kitty zsh starship ranger
@@ -149,17 +133,12 @@ PKGS_DESKTOP=(
 	matugen
 	# clipboard + screenshots + screen recording
 	cliphist wl-clipboard wl-clip-persist grim slurp swappy wf-recorder
-	# media / hardware keys -- pavucontrol dropped, the quickshell Audio
-	# panel (SUPER+T, a) replaces its default-sink slider
+	# media / hardware keys
 	mpv playerctl brightnessctl libpulse
 	pipewire pipewire-pulse wireplumber
-	# network + bluetooth -- network-manager-applet dropped, the bar's
-	# network module + Network panel (SUPER+T, n) replace it
-	# blueman: its applet (XDG autostart, started by uwsm) is the Bluetooth
-	# agent that answers PIN/passkey prompts for the Bluetooth panel
+	# network + bluetooth; blueman's applet answers the PIN/passkey prompts
 	networkmanager bluez bluez-utils blueman
-	# used by the scripts -- qrencode is the Network panel's Wi-Fi share QR,
-	# gum draws configure.sh's pickers
+	# used by the scripts
 	git jq curl ffmpeg imagemagick libnotify fzf qrencode gum
 	# fallback if hyprsunset is ever missing
 	wlsunset
@@ -168,8 +147,7 @@ PKGS_FONTS=(
 	ttf-meslo-nerd ttf-nerd-fonts-symbols-mono
 	noto-fonts noto-fonts-emoji papirus-icon-theme bibata-cursor-theme
 )
-# ranger's scope.sh previews -- everything it shells out to. Image previews
-# themselves need no package here: kitty decodes them itself (see ranger/rc.conf).
+# ranger's scope.sh previews
 PKGS_RANGER=(
 	w3m highlight ffmpegthumbnailer mediainfo perl-image-exiftool
 	atool 7zip unrar odt2txt transmission-cli elinks lynx
@@ -177,24 +155,16 @@ PKGS_RANGER=(
 	plocate
 )
 PKGS_SDDM=(sddm qt6-svg qt6-virtualkeyboard qt6-multimedia qt6-declarative)
-# Terminal/dev tooling that .zshrc, git/config and nvim/ assume is present.
-# The linters (shellcheck, shfmt, luacheck) are only needed to run check.sh;
-# dropped by --minimal along with the ranger preview tools.
-# tree-sitter-cli: nvim-treesitter (main branch) builds parsers with it.
-# syncthing, restic: sync-setup.sh and backups across machines; jq for its --status,
-# fuse3 for backup.sh --browse.
+# What .zshrc, git/config and nvim/ assume, plus check.sh's linters.
 PKGS_CLI=(neovim tree-sitter-cli eza bat fd zoxide ripgrep git-delta lazygit syncthing restic jq fuse3)
 PKGS_LINT=(shellcheck shfmt luacheck)
-# --server: what the linked configs need on a box with no desktop.
-# npm and unzip: mason installs pyright/bashls and lua_ls with them.
-# kitty-terminfo: plain ssh from kitty, without the terminal package itself.
+# npm and unzip: mason needs them. kitty-terminfo: for plain ssh from kitty.
 PKGS_SERVER=(
 	"${PKGS_CLI[@]}"
 	git zsh starship fzf ranger highlight atool 7zip mediainfo
 	kitty-terminfo npm unzip
 )
 
-# AUR. adw-gtk3 is optional polish the GTK config picks up on its own if present.
 AUR_OPTIONAL=(adw-gtk3)
 
 if [ "$LIST_PACKAGES" -eq 1 ]; then
@@ -244,14 +214,10 @@ else
 	"${DOTS}/link.sh"
 fi
 
-# .zshrc sits at the repo root, so link.sh (which only walks directories) does
-# not touch it.
+# link.sh only walks directories.
 link_file "${DOTS}/.zshrc" "${HOME}/.zshrc"
 
-# git/ is symlinked to ~/.config/git by link.sh above, but git only reads
-# $XDG_CONFIG_HOME/git/config as a FALLBACK below ~/.gitconfig -- an existing
-# ~/.gitconfig would silently shadow the repo's config forever. Move it aside
-# once, same as the .zshrc step above.
+# An existing ~/.gitconfig would shadow the repo's git config, so move it aside.
 gitconfig_bak=""
 if [ -e "${HOME}/.gitconfig" ] || [ -L "${HOME}/.gitconfig" ]; then
 	gitconfig_bak="${HOME}/.gitconfig.bak-${stamp}"
@@ -259,10 +225,7 @@ if [ -e "${HOME}/.gitconfig" ] || [ -L "${HOME}/.gitconfig" ]; then
 	mv "${HOME}/.gitconfig" "$gitconfig_bak"
 fi
 
-# ~/.config/git/config.local: per-machine git identity, included from the end
-# of git/config. Seeded from the ~/.gitconfig just backed up (if any), so
-# name/email survive the move; never overwritten after that except with
-# --reconfigure -- same contract as local.conf/local.lua/~/.zshrc.local.
+# Seeded from the old ~/.gitconfig, so name and email survive the move.
 say "per-machine git identity (~/.config/git/config.local)"
 git_name=""
 git_email=""
@@ -283,15 +246,10 @@ git_local_content="# Per-machine git identity, included from the end of ~/.confi
 write_local "${HOME}/.config/git/config.local" "$git_local_content"
 
 # ------------------------------------------------------------------ zsh ----
-# .zshrc sources oh-my-zsh and lists zsh-autosuggestions / zsh-syntax-highlighting
-# as oh-my-zsh plugins, which means they have to be clones under $ZSH_CUSTOM --
-# the /usr/share copies from the repo packages are not on oh-my-zsh's plugin path.
+# oh-my-zsh plugins must be clones under $ZSH_CUSTOM; the /usr/share packages aren't found.
 say "oh-my-zsh and plugins"
 if [ ! -d "${HOME}/.oh-my-zsh" ]; then
-	# warn rather than die: a CI smoke-test container may have no network
-	# egress or a $HOME oh-my-zsh can't write to; the rest of the install
-	# (links, theme, per-machine config) is still worth completing.
-	# Fetched first: `sh -c "$(curl ...)"` runs an empty script (exit 0) when offline.
+	# Warn, don't die: the rest is still worth finishing. Fetched first, as `sh -c "$(curl ...)"` hides a failed download.
 	if ! omz=$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh) ||
 		! RUNZSH=no KEEP_ZSHRC=yes sh -c "$omz"; then
 		warn "oh-my-zsh install failed (no network? re-run install.sh once it's reachable)"
@@ -305,7 +263,7 @@ clone_plugin() {
 	dst="${ZSH_CUSTOM}/plugins/$1"
 	if [ -d "$dst" ]; then echo "OK      $1"; else
 		echo "CLONE   $1"
-		git clone --depth 1 "$2" "$dst"
+		git clone --depth 1 "$2" "$dst" || warn "clone failed for $1 (no network? re-run install.sh once it's reachable)"
 	fi
 }
 if [ -d "${HOME}/.oh-my-zsh" ]; then
@@ -315,9 +273,6 @@ else
 	warn "no ~/.oh-my-zsh; skipping zsh-autosuggestions/zsh-syntax-highlighting clone"
 fi
 
-# ~/.zshrc.local: per-machine env/aliases that .zshrc's last line sources.
-# Prefilled from an NVIDIA probe (the Wayland/VS Code workaround only applies
-# there); never overwritten after that except with --reconfigure.
 say "per-machine shell tail (~/.zshrc.local)"
 zshrc_local_content="# Per-machine zsh tail, sourced from the end of ~/dotfiles/.zshrc. Generated
 # once by install.sh, never overwritten after that -- hand-edit freely.
@@ -344,12 +299,7 @@ if [ "${SHELL##*/}" != "zsh" ]; then
 fi
 
 # -------------------------------------------------------------- claude -----
-# Same contract as pi: ~/.claude is mostly machine state (credentials,
-# sessions, projects/, plugin caches), left alone. claude/ holds what is worth
-# sharing and is symlinked in: CLAUDE.md, settings.json (Claude Code rewrites
-# it in place, so /config changes show up dirty in git).
-# settings.json's env block points CLAUDE_CODE_PLUGIN_DIRS at
-# claude/plugins/kitty-images, so that mod loads straight from the repo.
+# ~/.claude is mostly machine state, so only the shared files are linked in.
 say "claude code config (~/.claude)"
 mkdir -p "${HOME}/.claude"
 for f in CLAUDE.md settings.json; do
@@ -361,8 +311,7 @@ for s in "${DOTS}"/claude/skills/*/; do
 	link_file "${s%/}" "${HOME}/.claude/skills/$(basename "$s")"
 done
 
-# enabledPlugins only names plugins; install them (and their marketplaces) so
-# a fresh box has the same set. Both commands are idempotent.
+# enabledPlugins only names plugins; this installs them.
 if command -v claude >/dev/null && command -v jq >/dev/null; then
 	while IFS=$'\t' read -r name repo; do
 		claude plugin marketplace add "$repo" >/dev/null 2>&1 ||
@@ -375,8 +324,7 @@ if command -v claude >/dev/null && command -v jq >/dev/null; then
 			warn "claude plugin install failed for $plugin (no network? re-run install.sh once it's reachable)"
 		fi
 	done < <(jq -r '.enabledPlugins // {} | to_entries[] | select(.value) | .key' "${DOTS}/claude/settings.json")
-	# Local mods need no install, but one that fails validation (e.g. a lost
-	# .claude-plugin/plugin.json) is silently not loaded -- say so here.
+	# A mod that fails validation is silently not loaded, so say so here.
 	for mod in "${DOTS}"/claude/plugins/*/; do
 		if claude plugin validate "$mod" >/dev/null 2>&1; then
 			echo "OK      claude mod $(basename "$mod")"
@@ -389,9 +337,7 @@ else
 fi
 
 # ------------------------------------------------------------- server ------
-# A headless box stops here: everything below configures the desktop session or
-# the pi agent; claude, above, runs on both. nvim and starship still need their
-# seeded colours.
+# A headless box stops here; nvim and starship still need their seeded colours.
 if [ "$SERVER" -eq 1 ]; then
 	seed_theme_defaults
 	"${DOTS}/starship/build.sh" || warn "starship build failed"
@@ -405,8 +351,7 @@ EOF
 fi
 
 # -------------------------------------------------------- session env ------
-# Under UWSM only what the systemd user manager exports reaches apps started as
-# scopes, so locale lives here rather than in hyprland.lua.
+# Under UWSM apps only see what the systemd user manager exports, so locale can't live in hyprland.lua.
 say "session environment"
 mkdir -p "${HOME}/.config/environment.d"
 if [ ! -f "${HOME}/.config/environment.d/10-locale.conf" ]; then
@@ -421,27 +366,15 @@ else
 	echo "OK      ~/.config/environment.d/10-locale.conf"
 fi
 
-# GPU video decode is genuinely per-machine (this repo runs on both an
-# NVIDIA-only desktop and an Intel/NVIDIA Optimus laptop), so it cannot live in
-# a git-tracked config -- ~/.config/hypr is a symlink into this repo (see
-# link.sh), so anything written there would sync verbatim to every machine.
-# 20-va.conf lives in ~/.config/environment.d instead, is never overwritten
-# once present (hand-edit it freely), and is read both by the systemd user
-# environment (LIBVA_DRIVER_NAME, for VAAPI apps in general).
+# Per-machine, so not in ~/.config/hypr, which is a symlink into this repo.
 if [ ! -f "${HOME}/.config/environment.d/20-va.conf" ]; then
-	if echo "$gpus" | grep -qi intel; then
-		# Intel iGPU present: on a laptop (Optimus or not) it is what actually
-		# drives the display, so VAAPI via iHD is correct even with an NVIDIA
-		# dGPU alongside it for offload -- and forcing LIBVA_DRIVER_NAME=iHD
-		# keeps VAAPI off that dGPU entirely.
+	if grep -qi intel <<<"$gpus"; then
+		# The Intel iGPU drives the display even with an NVIDIA card alongside, so VAAPI must use iHD.
 		driver=iHD
-	elif echo "$gpus" | grep -qi nvidia; then
-		# NVIDIA and no Intel: NVIDIA's bundled nvidia_drv_video.so VAAPI shim
-		# SIGFPEs on vaInitialize, so LIBVA_DRIVER_NAME is deliberately left
-		# unset -- there's no known-good VAAPI driver here to steer apps to
-		# (nvidia-vaapi-driver would need to be installed separately).
+	elif [ "$has_nvidia" -eq 1 ]; then
+		# NVIDIA's own VAAPI driver crashes on vaInitialize, so LIBVA_DRIVER_NAME stays unset.
 		driver=""
-	elif echo "$gpus" | grep -Eqi 'amd|ati|radeon'; then
+	elif grep -Eqi 'amd|ati|radeon' <<<"$gpus"; then
 		driver=radeonsi
 	else
 		driver=""
@@ -460,29 +393,17 @@ else
 fi
 
 # ------------------------------------------------------- local config ----
-# Everything that would be WRONG if copied verbatim to another PC: UI scale,
-# which bar modules run, which pollers are worth their cost, monitor rules,
-# workspace pinning, keyboard layout. ~/.config/dotfiles/ is not a directory
-# link.sh manages, so it can never become a symlink into this repo -- same
-# reasoning as 20-va.conf above, generalised. local.conf (flat KEY=value) is
-# read by shell scripts and quickshell/Local.qml; local.lua (a Lua table) is
-# read by hypr/hyprland.lua for the knobs that are structured and
-# Hyprland-only. Prefilled from cheap hardware probes below; edit either
-# freely afterwards, or redo detection with --reconfigure.
+# ~/.config/dotfiles isn't managed by link.sh, so these stay on this machine.
 say "per-machine desktop config (~/.config/dotfiles)"
 mkdir -p "${HOME}/.config/dotfiles"
 
 mem_kb=$(awk '/MemTotal/ { print $2 }' /proc/meminfo 2>/dev/null || echo 0)
 ncores=$(nproc 2>/dev/null || echo 1)
 weak=0
-# ~4GB / 2 cores is this repo's own "small" box -- see hypr/hyprland.lua and
-# quickshell/Theme.qml comments for what UI_SCALE actually changes.
 [ "$mem_kb" -lt 6000000 ] 2>/dev/null && weak=1
 [ "$ncores" -le 2 ] 2>/dev/null && weak=1
 
-# Only what the probes change is written as a live key; everything else stays
-# a comment, so the defaults in quickshell/Local.qml (and later changes to
-# them) keep applying -- a written-out default would freeze it on this box.
+# Only probed values are written live; a written-out default would freeze it on this machine.
 probed=""
 [ "$has_nvidia" -eq 1 ] || probed+="SVC_GPU=0"$'\n'
 if [ "$weak" -eq 1 ]; then
@@ -526,11 +447,7 @@ first_configure=0
 [ -f "${HOME}/.config/dotfiles/local.conf" ] || first_configure=1
 write_local "${HOME}/.config/dotfiles/local.conf" "$local_conf_content"
 
-# Detected outputs, offered as commented-out examples -- hyprctl usually isn't
-# running yet during a fresh install (no session up), so this falls back to
-# the DRM connector list. jq (a PKGS_DESKTOP package) is required for the
-# hyprctl path -- monitors -j nests other "name" keys (workspaces, etc.) that
-# a plain grep would also match.
+# hyprctl needs a running session, so fall back to the DRM connector list.
 if command -v hyprctl >/dev/null && command -v jq >/dev/null &&
 	outs=$(hyprctl monitors -j 2>/dev/null) && [ -n "$outs" ]; then
 	conns=$(echo "$outs" | jq -r '.[].name' 2>/dev/null)
@@ -569,8 +486,6 @@ return {
 "
 write_local "${HOME}/.config/dotfiles/local.lua" "$local_lua_content"
 
-# The probes above only guess; let a human pick on a first install or a
-# --reconfigure. configure.sh itself no-ops without a terminal or gum.
 if [ "$first_configure" -eq 1 ] || [ "$RECONFIGURE" -eq 1 ]; then
 	say "per-machine settings (./configure.sh -- rerun any time)"
 	"${DOTS}/configure.sh" || warn "configure.sh failed; rerun it later"
@@ -579,25 +494,14 @@ fi
 seed_theme_defaults
 
 # ------------------------------------------------------------------ pi -----
-# The pi coding agent's user dir (~/.pi/agent) also holds auth.json,
-# models-store.json, npm/ (installed packages) and sessions/ -- all machine
-# state, left alone. The three files worth sharing live in this repo under
-# pi/: AGENTS.md (global instructions), settings.json (settings + package
-# list, see docs/packages.md) and models.json (custom providers / model
-# overrides, see docs/models.md). All are symlinked, not copied: pi reads
-# AGENTS.md, and rewrites settings.json/models.json in place (package
-# installs, /settings, /model Ctrl+S), so a machine that changed something
-# shows those files dirty until you commit -- that writes back to the repo
-# by design.
+# ~/.pi/agent also holds auth and sessions, so only the shared files are linked in.
 say "pi agent config (~/.pi/agent)"
 mkdir -p "${HOME}/.pi/agent"
 for f in AGENTS.md settings.json models.json; do
 	link_file "${DOTS}/pi/$f" "${HOME}/.pi/agent/$f"
 done
 
-# Packages listed in settings.json are not auto-installed for the user scope
-# (that startup auto-install is project-scoped only), so make sure this
-# machine has them. pi install is idempotent.
+# pi doesn't auto-install the user scope's packages; `pi install` is idempotent.
 if command -v pi >/dev/null; then
 	if command -v jq >/dev/null; then
 		while IFS= read -r pkg; do
@@ -616,8 +520,7 @@ else
 fi
 
 # ---------------------------------------------------------- user units ----
-# hyprpolkitagent ships its own user unit (WantedBy=graphical-session.target);
-# hyprland.lua deliberately does not exec it.
+# hyprpolkitagent has its own user unit; hyprland.lua doesn't start it.
 if [ -n "$(systemctl --user list-unit-files --no-legend hyprpolkitagent.service 2>/dev/null)" ]; then
 	say "enabling hyprpolkitagent user unit"
 	systemctl --user enable hyprpolkitagent.service >/dev/null 2>&1 ||
@@ -625,10 +528,7 @@ if [ -n "$(systemctl --user list-unit-files --no-legend hyprpolkitagent.service 
 fi
 
 # ---------------------------------------------------------- wallpaper ----
-# The wallpaper itself is not in git (too large), and neither is
-# hypr/wallpaper.conf any more (it's machine state, see .gitignore) -- but the
-# generated colors.* files were just seeded from matugen/defaults/ above, so
-# the desktop comes up themed either way.
+# Wallpapers aren't in git, so a new machine starts on the seeded colours.
 say "wallpaper and accent colour"
 wall=""
 [ -f "${DOTS}/hypr/wallpaper.conf" ] &&

@@ -5,15 +5,6 @@ import ".."
 import "../ui"
 import "../services"
 
-// SUPER+G's overview: a four-column tile grid built to be read at a glance.
-// Problems in the header, then the homeserver, sync and tailnet, this machine's
-// gauges and disks, two minutes of history, and processes, forecast and Claude
-// limits. One hue per series everywhere (CPU green, RAM cyan, GPU orange,
-// network blue/purple, disks lavender); yellow/red only ever mean
-// "warn"/"critical" (Theme.level). Each number appears once.
-//
-// Fixed size and shown/hidden as a whole by shell.qml's Loader; a fresh
-// instance per open, so the staggered entrance replays every time.
 Item {
     id: root
 

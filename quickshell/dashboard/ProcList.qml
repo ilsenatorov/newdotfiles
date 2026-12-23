@@ -2,10 +2,7 @@ import QtQuick
 import ".."
 import "../services"
 
-// htop-style top processes: what it is (script/binary name, then project dir
-// and arguments dimmed), a bar for the sort key, CPU percentage and resident
-// memory. The CPU bar is scaled to one full core, so a process pinning a core
-// reads full whatever the core count; the memory bar is a share of total RAM.
+// The CPU bar is scaled to one full core; the memory bar to total RAM.
 Column {
     id: root
 

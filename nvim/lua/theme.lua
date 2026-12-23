@@ -1,7 +1,3 @@
--- Minimal colorscheme wired to the matugen output, so nvim never drifts from
--- the rest of the desktop (kitty/colors.conf, quickshell/Colors.qml, ...).
--- Every colour comes from nvim/colors.lua: the accent from the wallpaper, the
--- base/foreground/semantic colours from matugen/base.json (README "Theming").
 
 local M = {}
 

@@ -9,22 +9,6 @@ import ".."
 import "../ui"
 import "../services"
 
-// SUPER+T, m. Every action is a key in one of four modes, and the hint line
-// always lists the keys for the current mode.
-//   arrange    -- a scaled map of every output. Arrows/hjkl select a screen,
-//                 Shift+arrows step it to the next edge/centre of the others,
-//                 or drag it with the mouse to the nearest of them. r/R rotate,
-//                 m cycles mirroring, d disables. Edits stay a draft until
-//                 Enter applies them all at once; Esc reverts.
-//   workspaces -- same map and draft. Arrows select a screen (no hjkl: L and J
-//                 are workspace letters), a workspace's SUPER letter pulls it
-//                 onto that screen, or drag its letter onto one with the mouse.
-//                 r drops the assignment for the default split right away.
-//   layouts    -- saved layouts; Up/Down pick, Enter restores
-//   save       -- type a name, Enter saves the current layout
-// Tab / Shift+Tab (or w, / and s from arrange) switch modes; Esc backs out to
-// arrange, then closes. monitor-layout.py does the reading (--current) and
-// applying (--set), and remembers what was applied for this display set.
 Item {
     id: root
 
@@ -36,8 +20,7 @@ Item {
     property string mode: "arrange"
     // Both draw the screen map as live: selection outlined, real screen lit.
     readonly property bool onMap: root.mode === "arrange" || root.mode === "workspaces"
-    // The live layout as JSON, and the copy being edited. Entries are
-    // monitor-layout.py --current's, with position split into numeric x/y.
+    // Entries are from monitor-layout.py --current, with position split into numeric x/y.
     property string appliedJson: ""
     property var draft: []
     property int selIndex: 0
@@ -88,8 +71,7 @@ Item {
         MonitorLayouts.run(command, message);
     }
 
-    // Select the nearest screen whose centre lies in direction (dx, dy),
-    // favouring ones straight ahead over ones off to the side.
+    // Favours screens straight ahead over ones off to the side.
     function navigate(dx: int, dy: int): void {
         if (!root.sel) return;
         const s = root.size(root.sel);
@@ -108,8 +90,7 @@ Item {
         if (best >= 0) root.selIndex = best;
     }
 
-    // Snap stops for the selection along one axis: flush outside either edge
-    // of another screen, aligned with either edge, or centred on it.
+    // Flush outside either edge of another screen, aligned with either edge, or centred on it.
     function stops(horizontal: bool): var {
         const len = horizontal ? root.size(root.sel).w : root.size(root.sel).h;
         const all = [];
@@ -134,15 +115,13 @@ Item {
         if (best !== null) root.edit(horizontal ? { x: best } : { y: best });
     }
 
-    // The stop nearest to wanted, or home: where a drag started may not be a
-    // stop, and a click's jitter shouldn't move the screen off it.
+    // `home` is a candidate too: a drag may start off a stop, and click jitter shouldn't move the screen.
     function snap(horizontal: bool, home: real, wanted: real): real {
         return root.stops(horizontal).reduce((best, c) =>
             Math.abs(c - wanted) < Math.abs(best - wanted) ? c : best, home);
     }
 
-    // 90° clockwise (step 1) or counter-clockwise (-1), keeping any flip bit.
-    // A screen sitting on top of / left of another keeps that shared edge.
+    // A screen on top of or left of another keeps that shared edge.
     function rotate(step: int): void {
         if (!root.sel) return;
         const m = root.sel, s = root.size(m), others = root.others();
@@ -163,8 +142,7 @@ Item {
         root.edit({ mirror: i + 1 < sources.length ? sources[i + 1] : "", disabled: false });
     }
 
-    // Move workspace id onto the selected screen. Hyprland would invent a new
-    // workspace for a screen left with none, so the last one has to stay.
+    // Hyprland invents a workspace for a screen left with none, so the last one has to stay.
     function pullWorkspace(id: int): void {
         root.error = "";
         const target = root.sel;
@@ -183,8 +161,7 @@ Item {
             }));
     }
 
-    // Applied at once: no pins left means Lua's split follows the screens again.
-    // Discards unapplied workspace moves, but not unapplied screen edits.
+    // No pins left means Lua's split follows the screens again; unapplied screen edits are kept.
     function resetWorkspaces(): void {
         if (!root.sel) return;
         const geometry = list => JSON.stringify(list.map(m => Object.assign({}, m, { workspaces: [] })));
@@ -243,8 +220,6 @@ Item {
         if (event.key === Qt.Key_Escape) {
             if (root.mode !== "arrange") root.setMode("arrange");
             else if (root.dirty) root.draft = JSON.parse(root.appliedJson);
-            // Clean arrange: fall through to shell.qml (close, or back to
-            // the SUPER+T hub).
             else return false;
         } else if (event.key === Qt.Key_Tab) {
             root.cycleMode(1);
@@ -366,9 +341,6 @@ Item {
         onClicked: if (!root.busy) root.closeRequested()
     }
 
-    // Lights up the real screen behind the selected tile: an accent flash when
-    // the selection lands on it, then an outline and its name while it stays
-    // selected. Overlay layer, no focus, empty input mask -- like the OSD.
     PanelWindow {
         id: highlight
         readonly property string target: root.onMap ? (root.sel?.name ?? "") : ""
@@ -477,8 +449,7 @@ Item {
                 border.color: Theme.divider
 
                 readonly property int margin: Math.round(14 * Theme.s)
-                // Set while a screen is dragged: rescaling the map under the
-                // cursor would make the screen run away from it.
+                // Rescaling the map mid-drag would make the screen run away from the cursor.
                 property var frozenBox: null
                 // Bounding box of every output in layout coordinates.
                 readonly property var box: {
@@ -498,9 +469,7 @@ Item {
                 readonly property real oy: (height - box.h * k) / 2
                 property point dragPos
 
-                // Index of the tile under a map point, -1 for none. Off and
-                // mirroring screens can share space with one holding workspaces,
-                // which wins.
+                // Off and mirroring screens can overlap one holding workspaces, which wins.
                 function screenAt(px: real, py: real): int {
                     const x = (px - map.ox) / map.k + map.box.x, y = (py - map.oy) / map.k + map.box.y;
                     const hits = root.draft.map((m, i) => i).filter(i => {
@@ -510,8 +479,7 @@ Item {
                     return hits.find(i => root.independent(root.draft[i])) ?? hits[0] ?? -1;
                 }
 
-                // Indexed by count, not by the array, so delegates survive
-                // edits and the Behaviors below animate each move.
+                // Indexed by count, so delegates survive edits and their Behaviors animate.
                 Repeater {
                     model: root.draft.length
 
@@ -605,8 +573,6 @@ Item {
                                             enabled: chip.active && !root.busy
                                             cursorShape: chipArea.pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
 
-                                            // Selecting the tile under the cursor outlines it and
-                                            // lights the real screen, so that's the hover feedback.
                                             function track(mouse: var): int {
                                                 map.dragPos = chipArea.mapToItem(map, mouse.x, mouse.y);
                                                 const i = map.screenAt(map.dragPos.x, map.dragPos.y);

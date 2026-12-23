@@ -5,19 +5,11 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 
-// Screen recording through wf-recorder -- the video sibling of
-// hypr/scripts/screenshot.sh. A singleton so the recording Process outlives
-// whatever menu started it (shell.qml tears menus down on close).
-//
-// Stopping sends SIGINT, which is how wf-recorder wants to be told to finish:
-// it flushes the encoder and writes the mp4 index. A SIGTERM'd recording is
-// often unplayable.
+// Stop with SIGINT: wf-recorder then writes the mp4 index; after SIGTERM the file is often unplayable.
 Singleton {
     id: root
 
     readonly property bool recording: proc.running && root.started
-    // Whether the next recording also captures what's playing (the default
-    // sink's monitor). Off by default: most screen captures are UI demos.
     property bool withAudio: false
 
     property bool started: false
@@ -40,9 +32,7 @@ Singleton {
         root.file = root.dir + "/recording-" + root.stamp() + ".mp4";
         const audio = root.withAudio && Audio.sink ? "--audio=" + Audio.sink.name + ".monitor" : "";
         const output = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "";
-        // slurp runs first and its cancel (Esc) exits 130 -- reported as
-        // nothing at all. `exec` makes wf-recorder *be* this process, so the
-        // SIGINT from stop() reaches it rather than the shell.
+        // 130 = slurp cancelled; `exec` so stop()'s SIGINT reaches wf-recorder, not the shell.
         const script = 'command -v wf-recorder >/dev/null || exit 127; mkdir -p "$(dirname "$1")"; '
             + 'if [ "$2" = region ]; then g=$(slurp) || exit 130; set -- "$1" "$2" "$3" "$4" -g "$g"; '
             + 'elif [ -n "$4" ]; then set -- "$1" "$2" "$3" "$4" -o "$4"; fi; '
@@ -52,8 +42,7 @@ Singleton {
         proc.running = true;
     }
 
-    // For callers that are about to close a menu: the timer lives here, so it
-    // survives the caller being destroyed.
+    // The timer lives here so it survives the menu that called it closing.
     function startDelayed(mode: string, ms: int): void {
         delay.mode = mode;
         delay.interval = Math.max(1, ms);
@@ -78,8 +67,7 @@ Singleton {
     Process {
         id: proc
 
-        // wf-recorder logs to stderr once it is actually capturing; until
-        // then we may still be in slurp, which shouldn't show the red dot.
+        // stderr output means it is really capturing, not still in slurp.
         stderr: SplitParser {
             onRead: line => {
                 if (!root.started) {

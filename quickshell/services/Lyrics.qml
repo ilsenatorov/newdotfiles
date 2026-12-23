@@ -4,11 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Synced lyrics for whatever Media is showing, from lrclib.net -- free, no
-// key, no account. Lazy: nothing is fetched until a panel sets `wanted`, so a
-// closed media panel never sends track names anywhere. A track change while
-// the panel is open fetches again; results are cached in memory so flipping
-// back and forth between two songs (or reopening the panel) is instant.
+// Nothing is fetched until a panel sets `wanted`, so track names aren't sent anywhere while it's closed.
 Singleton {
     id: root
 
@@ -89,8 +85,7 @@ Singleton {
         root.cacheOrder = order;
     }
 
-    // "[01:23.45] words" -> { t: 83.45, text: "words" }. A line can carry
-    // several stamps ("[00:10.00][01:10.00] chorus"); each becomes a line.
+    // A line can carry several stamps ("[00:10.00][01:10.00] chorus"); each becomes a line.
     function parseLrc(text: string): var {
         const out = [];
         const stamp = /\[(\d+):(\d+(?:\.\d+)?)\]/g;
@@ -117,10 +112,10 @@ Singleton {
                     if (d.syncedLyrics) entry = { lines: root.parseLrc(d.syncedLyrics), synced: true };
                     else if (d.plainLyrics) entry = { lines: d.plainLyrics.split("\n").map(l => ({ t: -1, text: l.trim() })), synced: false };
                 } catch (e) {
-                    // 404 bodies are JSON too; anything else (offline, HTML
-                    // error page) just means "no lyrics" for this track.
+                    // Offline or an HTML error page: treat as no lyrics.
                 }
-                root.remember(key, entry);
+                // Empty body = offline or cancelled: worth asking again later.
+                if (text !== "") root.remember(key, entry);
                 if (key === root.trackKey) root.apply(entry);
             }
         }

@@ -2,8 +2,6 @@ import QtQuick
 import ".."
 import "../services"
 
-// Month calendar, opened by clicking the bar clock. Replaces waybar's
-// tooltip-format: "<tt>{calendar}</tt>" with a real interactive popup.
 Column {
     id: root
     width: parent ? parent.width : Theme.panelW
@@ -80,7 +78,7 @@ Column {
                 width: root.width / 7
                 height: width
                 radius: width / 2
-                color: modelData.today ? Colors.accent : (modelData.hover ? Colors.surface : "transparent")
+                color: modelData.today ? Colors.accent : "transparent"
 
                 Text {
                     anchors.centerIn: parent
@@ -94,9 +92,6 @@ Column {
         }
     }
 
-    // Mo-first ISO week grid for the visible month, padded with empty
-    // leading cells and marked with today's date when the view is on the
-    // current month.
     function cells(): var {
         const y = viewDate.getFullYear();
         const m = viewDate.getMonth();
@@ -108,9 +103,9 @@ Column {
         const isCurrentMonth = today.getFullYear() === y && today.getMonth() === m;
 
         const out = [];
-        for (let i = 0; i < lead; i++) out.push({ day: 0, today: false, hover: false });
+        for (let i = 0; i < lead; i++) out.push({ day: 0, today: false });
         for (let d = 1; d <= daysInMonth; d++)
-            out.push({ day: d, today: isCurrentMonth && d === today.getDate(), hover: false });
+            out.push({ day: d, today: isCurrentMonth && d === today.getDate() });
         return out;
     }
 }

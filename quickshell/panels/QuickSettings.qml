@@ -3,19 +3,12 @@ import ".."
 import "../services"
 import "../ui"
 
-// SUPER+T q. The switches that don't deserve a page each: night light (with
-// its temperature), caffeine, Do Not Disturb, and screen recording.
-//
-// Keys: ↑/↓ pick a row, Space/Enter toggle or start, ←/→ move the night-light
-// temperature (on that row). Esc falls through to shell.qml.
 Column {
     id: root
     width: parent ? parent.width : Theme.panelW
     spacing: Math.round(6 * Theme.s)
     focus: true
 
-    // Recording needs the menu gone first: slurp draws its own overlay and
-    // the region shouldn't have this card in it.
     signal closeRequested
 
     property int currentIndex: 0
@@ -40,8 +33,7 @@ Column {
             if (Recorder.recording) {
                 Recorder.stop();
             } else {
-                // Let the menu's close motion clear the screen before slurp
-                // (or the first recorded frame) sees it.
+                // Wait for the menu to clear the screen, or it ends up in the recording.
                 Recorder.startDelayed(key, Theme.durFast + 120);
                 root.closeRequested();
             }

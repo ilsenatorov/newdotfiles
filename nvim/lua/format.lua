@@ -17,8 +17,7 @@ function M.buffer()
 		return
 	end
 
-	-- qmlformat accepts filenames, not stdin. Never format the on-disk buffer
-	-- directly: unsaved edits must be included and the result must be undoable.
+	-- qmlformat only takes a file; use a temp copy, so unsaved edits count and the result can be undone.
 	local temporary
 	if ft == "qml" then
 		temporary = vim.fn.tempname() .. ".qml"

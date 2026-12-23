@@ -5,11 +5,7 @@ import Quickshell
 import Quickshell.Io
 import ".."
 
-// Claude subscription limit utilisation, via scripts/claude-usage.sh.
-//
-// The OAuth token Claude Code stores expires every few hours and only Claude Code
-// itself can refresh it. So a failure here is normal and expected, not an error:
-// keep the last good numbers and let the UI dim them via `stale`.
+// Only Claude Code can refresh its token, so failures are normal: keep the last numbers and mark them stale.
 Singleton {
     id: root
 
@@ -26,8 +22,7 @@ Singleton {
         ? "5H " + Math.round(fiveHour) + "%  ·  7D " + Math.round(sevenDay) + "%"
         : "--"
 
-    // The API sends microsecond fractions ("...:00.009444+00:00"), which
-    // V4's Date.parse rejects -- drop them, the minutes are what matter.
+    // V4's Date.parse rejects the API's microsecond fractions.
     function parseTime(iso: var): real {
         if (typeof iso !== "string") return 0;
         return Date.parse(iso.replace(/\.\d+/, "")) || 0;

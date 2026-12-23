@@ -1,8 +1,7 @@
 import QtQuick
 import ".."
 
-// Panel footer: a rule, then the keys the current state responds to.
-// hints = [["↵", "connect"], ["esc", "close"], ...].
+// hints = [["↵", "connect"], ["esc", "close"], ...]
 Column {
     id: root
 

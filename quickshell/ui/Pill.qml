@@ -1,9 +1,6 @@
 import QtQuick
 import ".."
 
-// One floating bar pill -- the direct replacement for waybar's
-// .modules-left/-center/-right. Background, radius and padding match
-// waybar/style.css exactly so the bar is visually a no-op switch.
 Row {
     id: root
 

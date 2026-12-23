@@ -1,24 +1,15 @@
 #!/usr/bin/env bash
-# Point the installed SDDM theme at a static frame of the current desktop
-# wallpaper and accent, so boot -> login -> desktop is one continuous look
-# instead of three palettes. Always static -- see the note below on why.
+# Give the installed SDDM theme the desktop's current wallpaper and accent.
 #
 #   sudo ./sync-wallpaper.sh              # use whatever hypr/wallpaper.conf says
 #   sudo ./sync-wallpaper.sh <image>      # use that image
 #
-# Needs root: the theme lives in /usr/share/sddm/themes, outside $HOME. It is
-# also called automatically at the end of hypr/scripts/set-wallpaper.sh, but ONLY
-# when passwordless sudo is available -- a wallpaper change must never block on a
-# password prompt that has no terminal to appear in.
-#
-# The repo's theme/Themes/main.conf stays the source of truth: this script edits
-# the INSTALLED copy only, and is idempotent, so re-running install.sh resets it.
+# Needs root. Edits only the installed copy, so re-running install.sh resets it.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")" && pwd)"
 DOTS="$(cd "$REPO/.." && pwd)"
-# DST is overridable so the script can be exercised against a copy of the theme
-# without touching /usr.
+# Overridable, to test on a copy of the theme.
 DST="${DST:-/usr/share/sddm/themes/sddm-astronaut-theme}"
 CONF="$DST/Themes/main.conf"
 
@@ -37,15 +28,7 @@ wall="${1:-$(grep -oP '^\s*WALLPAPER=\K.*' "$DOTS/hypr/wallpaper.conf" | head -1
 	exit 1
 }
 
-# The greeter runs as the unprivileged "sddm" user and cannot traverse a 0700
-# /home/<user>, so the image has to be copied inside the theme directory.
-#
-# The astronaut theme CAN play video/gif backgrounds natively (QtMultimedia /
-# AnimatedImage), but that decode path segfaults sddm-greeter-qt6 inside
-# libX11 on this machine's nvidia driver, especially right at boot while the
-# driver is still settling -- it dropped the machine to a black screen / tty
-# with no greeter at all. So SDDM always gets a static frame, regardless of
-# what the desktop wallpaper is doing.
+# Always a still: video and gif backgrounds crash sddm-greeter-qt6 on this NVIDIA driver at boot.
 case "${wall,,}" in
 	*.mp4 | *.mkv | *.webm | *.mov | *.avi | *.m4v | *.gif)
 		command -v ffmpeg >/dev/null || {
@@ -67,20 +50,14 @@ case "${wall,,}" in
 		;;
 esac
 ext="${src##*.}"
-# Only copy when it actually differs, so a repeated wallpaper set does not
-# rewrite /usr every time.
 if ! cmp -s "$src" "$DST/Backgrounds/current.$ext"; then
 	install -m 644 "$src" "$DST/Backgrounds/current.$ext"
 fi
-# Drop everything else: stale copies with another extension, and any leftover
-# video/gif from older versions of this script that copied those through as-is.
-# pixel_sakura.gif stays -- it is the theme's shipped fallback, but is never
-# referenced once a static frame has been installed.
+# Stale copies with another extension; pixel_sakura.gif is the theme's own fallback.
 find "$DST/Backgrounds" -maxdepth 1 -type f \
 	! -name "current.$ext" ! -name 'pixel_sakura.gif' ! -name '.gitignore' -delete
 
-# Accent: the same colour matugen just wrote for the quickshell bar, read by
-# property name so a reordered Colors.qml cannot hand over the wrong one.
+# By property name, so a reordered Colors.qml can't hand over the wrong colour.
 qml_color() { # qml_color <property>
 	sed -n "s/.*property color $1: \"\(#[0-9a-fA-F]*\)\".*/\1/p" \
 		"$DOTS/quickshell/Colors.qml" | head -1
@@ -108,8 +85,6 @@ set_key VirtualKeyboardButtonTextColor "$accent"
 set_key HighlightBorderColor "$accent"
 set_key HighlightBackgroundColor "${accent_dim:-$accent}"
 set_key LoginButtonBackgroundColor "${accent_dim:-$accent}"
-# desktop base, so the login form matches the quickshell bar/hyprlock
-# rather than the theme's stock Disco Elysium blues
 set_key FormBackgroundColor "$(base bg)"
 set_key BackgroundColor "$(base bg)"
 set_key DimBackgroundColor "$(base bg)"

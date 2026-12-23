@@ -57,8 +57,7 @@ def describe(argv, comm, cwd):
         kind = rest[-1]                      # firefox: ... -contentproc ... tab
     extra = kind if kind is not None else " ".join(a for a in rest if a != "--")[:80]
 
-    # A working directory only says something when it is a project: not ~ or /,
-    # not /proc/<pid>/fdinfo (sandboxed renderers), not app state under a dotdir.
+    # Not ~, /, /proc/<pid>/fdinfo (sandboxed renderers) or app state under a dotdir.
     hidden = cwd.startswith("/proc/") or "/." in cwd
     project = "" if hidden or cwd in ("", "/", HOME) else os.path.basename(cwd)
     parts = [p for p in (project if project != name else "", extra) if p]
@@ -87,8 +86,7 @@ def row(pid, cpu, rss, comm):
             argv = f.read().decode(errors="replace").split("\0")
     except OSError:
         argv = []
-    # Chromium rewrites its cmdline as one space-joined string.
-    # ponytail: breaks a lone argv[0] whose path contains " -"; rare.
+    # Chromium joins its cmdline with spaces. ponytail: breaks a lone argv[0] whose path contains " -"; rare.
     if len([a for a in argv if a]) == 1 and " -" in argv[0]:
         argv = argv[0].split(" ")
     try:

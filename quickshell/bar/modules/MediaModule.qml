@@ -2,12 +2,6 @@ import QtQuick
 import "../.."
 import "../../services"
 
-// Now playing: player glyph + title, elided so a long track name can't shove
-// the rest of the pill around, then previous / play-pause / next buttons.
-// Hidden while no MPRIS player exists or it has been paused a while; dimmed
-// while paused before that. Click the title to open the media
-// panel, middle-click play/pause, right-click next, scroll the player's own
-// volume (its Pipewire stream, not the sink).
 Item {
     id: root
 

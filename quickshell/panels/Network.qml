@@ -4,18 +4,6 @@ import ".."
 import "../services"
 import "../ui"
 
-// SUPER+T, n (or the bar's network module). Replaces the old
-// networkmanager_dmenu rofi menu. Ethernet and Wi-Fi in
-// one list: Ethernet state via Net's nmcli monitor, Wi-Fi live via
-// Quickshell.Networking; joins that need more than a saved profile (open,
-// new/wrong password, WPA-Enterprise, hidden SSIDs) go through Net.join() ->
-// scripts/wifi-connect.sh.
-//
-// Keyboard-first -- the hint row at the bottom always shows what's live:
-//   j/k ↑/↓ move   g/G Home/End   PgUp/PgDn   ↵/Space connect or disconnect
-//   r/F5 rescan    / filter       d/Del forget    h hidden network
-//   w ←/→ Wi-Fi radio    s share    i details    Esc back/close
-// shell.qml grabs keyboard focus onto this root the moment the panel opens.
 Column {
     id: root
     width: parent ? parent.width : Theme.panelW
@@ -29,11 +17,7 @@ Column {
     readonly property int rowH: Math.round(42 * Theme.s)
     readonly property int maxRows: 7
 
-    // Every selectable row, in display order: { wired } per ethernet device,
-    // then { net } per visible Wi-Fi network, then a { hidden: true }
-    // "Other network..." row. Rebuilt imperatively (resort()) rather than
-    // bound, so signal-strength jitter doesn't reshuffle and reset the list
-    // under the cursor every few seconds.
+    // Rebuilt by resort(), not bound, so signal jitter doesn't reshuffle rows under the cursor.
     property var entries: []
     property int currentIndex: -1
     readonly property var ethEntries: entries.filter(e => !!e.wired)
@@ -41,9 +25,7 @@ Column {
     readonly property int ethCount: ethEntries.length
     readonly property var current: currentIndex >= 0 && currentIndex < entries.length ? entries[currentIndex] : null
 
-    // Disconnecting the active connection takes a second ↵/click within a
-    // few seconds -- with only Ethernet around, the one selectable row *is*
-    // the live link, and a stray Enter shouldn't drop it.
+    // Disconnecting asks twice: with only Ethernet, the one selectable row is the live link.
     property string confirmKey: ""
 
     Timer {
@@ -63,13 +45,7 @@ Column {
     property string eapMethod: "peap"
     readonly property bool formOpen: formKind !== ""
 
-    // `focus: true` alone only *requests* activeFocus once this branch's
-    // enclosing FocusScope (shell.qml's panelFocus) is itself active -- with
-    // a Loader (not a FocusScope) in between, that request can lose the race
-    // against the scope activating, especially right after the panel's
-    // WlrLayershell surface is mapped. Forcing it once this item actually
-    // exists makes the key handling below reliable every time. Also only
-    // poll gateway/throughput and keep NM scanning while the panel is open.
+    // `focus: true` alone can lose the race with the FocusScope activating, as a Loader sits in between.
     Component.onCompleted: {
         root.forceActiveFocus();
         Net.detailsActive = true;
@@ -83,9 +59,7 @@ Column {
         if (root.wifiDevice) root.wifiDevice.scannerEnabled = false;
     }
 
-    // Deferred, not a direct resort(): these bindings first evaluate lazily
-    // in the middle of other bindings (e.g. the key hints), and rewriting
-    // `entries` from inside that evaluation is a binding loop.
+    // Deferred: these first evaluate inside other bindings, where rewriting `entries` is a binding loop.
     onWifiDeviceChanged: resortTimer.restart()
     onWifiOnChanged: resortTimer.restart()
     onFilterChanged: {
@@ -119,8 +93,7 @@ Column {
         onTriggered: root.resort()
     }
 
-    // The adapter takes a moment to come up after the radio is switched on;
-    // a rescan fired immediately is refused.
+    // A rescan right after the radio comes on is refused.
     Timer {
         id: radioOnRescan
         interval: 1500
@@ -162,9 +135,7 @@ Column {
 
         root.entries = next;
 
-        // Keep the same row selected across the reshuffle; on first build
-        // (or after a filter change) start on the first row that isn't
-        // already connected, so a stray Enter doesn't drop the connection.
+        // A fresh list starts on the first unconnected row, so a stray Enter doesn't drop the connection.
         let i = selectedKey === "" ? -1 : next.findIndex(e => entryKey(e) === selectedKey);
         if (i < 0) {
             i = next.findIndex(e => !isOn(e));
@@ -316,9 +287,7 @@ Column {
     }
 
     // ---- keys ----------------------------------------------------------------
-    // One handler for everything: keys a focused TextInput (filter / form
-    // field) doesn't consume -- arrows, Enter from the filter, Esc, Alt+x --
-    // propagate up to here.
+    // Keys a focused TextInput doesn't consume propagate up to here.
     Keys.onPressed: event => {
         const k = event.key;
         const mods = event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier);
@@ -344,8 +313,7 @@ Column {
         if (k === Qt.Key_Return || k === Qt.Key_Enter) { root.activate(root.current); done(); return; }
         if (k === Qt.Key_F5) { root.refresh(); done(); return; }
         if (k === Qt.Key_Escape) {
-            // Esc backs out of the filter first; otherwise it falls through
-            // to shell.qml, which closes the panel.
+            // Unaccepted Esc falls through to shell.qml, which closes the panel.
             if (root.filtering) { root.closeFilter(); done(); }
             return;
         }
@@ -378,9 +346,6 @@ Column {
     }
 
     // ---- connection details ----------------------------------------------------
-    // Whatever is carrying traffic (Ethernet preferred). One label/value row,
-    // not a 2-column grid -- the MAC alone is wider than half the panel.
-    // Toggled with 'i'.
     Column {
         visible: Net.connected && Net.detailsShown && !root.formOpen
         width: parent.width
@@ -514,14 +479,11 @@ Column {
         visible: root.filtering && !root.formOpen
         placeholder: "Filter networks…"
         input.onTextChanged: root.filter = filterField.input.text
-        // TextInput swallows Enter (as `accepted`), so it never reaches
-        // root's key handler -- connect to the highlighted row from here.
-        // Arrows and Esc aren't consumed and do propagate up.
+        // TextInput swallows Enter, so it never reaches root's key handler.
         onAccepted: root.activate(root.current)
     }
 
-    // An error for a network that isn't in the list (e.g. a hidden SSID
-    // that wasn't found) has no row to show up on.
+    // For errors with no row to land on, such as a hidden SSID that wasn't found.
     Text {
         width: parent.width
         visible: !root.formOpen && Net.lastError !== ""
@@ -601,8 +563,7 @@ Column {
     }
 
     // ---- join form ---------------------------------------------------------------
-    // Replaces the list while open (rather than expanding inline under a
-    // row) so a rescan re-sorting the list can't tear down what's being typed.
+    // Replaces the list, so a rescan re-sorting it can't tear down what's being typed.
     Column {
         visible: root.formOpen
         width: parent.width
@@ -690,7 +651,6 @@ Column {
     }
 
     // ---- key hints -----------------------------------------------------------------
-    // Context-sensitive: only what the current state/selection responds to.
     KeyHints {
         width: parent.width
         hints: {

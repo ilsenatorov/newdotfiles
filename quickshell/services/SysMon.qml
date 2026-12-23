@@ -5,8 +5,6 @@ import Quickshell
 import Quickshell.Io
 import ".."
 
-// Machine stats for the dashboard. CPU/RAM/temperature come straight off sysfs
-// with no subprocess; only disk needs one, and only once a minute.
 Singleton {
     id: root
 
@@ -25,11 +23,7 @@ Singleton {
     property real netUp: 0            // bytes/sec
     property real netDown: 0
 
-    // Rolling samples, shared by the dashboard graphs. Each sample carries its
-    // own timestamp (historyTimes, ms) because the poll interval changes with
-    // `fast` -- the graphs plot by time, so 10s samples taken while the
-    // dashboard was closed never get drawn as if they were 2s apart. GPU uses
-    // -1 until a supported NVIDIA device has reported a value.
+    // Plotted by time, not index: the poll interval changes with `fast`. GPU is -1 until a card has reported.
     readonly property int historySize: 61
     readonly property int historyWindowMs: 120000
     property var historyTimes: []
@@ -51,11 +45,7 @@ Singleton {
         root.historyVersion++;
     }
 
-    // NVIDIA only (nvidia-smi) -- this box is an Optimus laptop with an
-    // Intel iGPU alongside the NVIDIA card, and there is no free/no-root way
-    // to read Intel GPU utilization without intel_gpu_top, which isn't
-    // installed here. gpuAvailable stays false (and the dashboard hides the
-    // GPU stats) when nvidia-smi is missing or reports no device.
+    // NVIDIA only: Intel GPU load can't be read without root.
     property bool gpuAvailable: false
     property real gpuUtil: 0          // 0..1
     property real gpuTempC: 0
@@ -64,23 +54,17 @@ Singleton {
     // -1 when the card reports [N/A].
     property real gpuPowerW: -1
 
-    // Expanded -> 2s, collapsed -> 10s. Collapsed there is nothing to look at,
-    // but staying warm means expanding never animates from stale values.
+    // Collapsed still polls, so opening never animates from stale values.
     property bool fast: false
     onFastChanged: if (fast) poll.triggered()
 
-    // Only sampled while the SUPER+G dashboard overlay is actually open:
-    // scripts/topprocs.py runs for exactly that long.
     property bool procsActive: false
-    // Rows are {pid, name, detail, cpu (% of one core, last 2s), rss (bytes)};
-    // name/detail come from the command line, not the bare comm.
+    // [{pid, name, detail, cpu (% of one core), rss (bytes)}]
     property var topByCpu: []
     property var topByMem: []
     property bool procsByMem: false   // which list the dashboard shows
     readonly property var topProcesses: procsByMem ? topByMem : topByCpu
 
-    // NVMe drive temperatures (C), from every hwmon named "nvme". Sampled
-    // alongside the processes, i.e. only while the dashboard is open.
     property var nvmeTemps: []
 
     // Local, real filesystems: [{target, size, used}] in bytes. `/` first.
@@ -112,8 +96,7 @@ Singleton {
         return Math.round(b) + "B";
     }
 
-    // Bar-sized byte rate, never wider than 4 chars ("0.0K".."999K", "1.2M"):
-    // switches unit at 1000 rather than 1024 so it never reaches 4 digits.
+    // Switches unit at 1000, not 1024, so it never needs four digits.
     function fmtRate(b: real): string {
         let v = b / 1024;
         let i = 0;
@@ -121,8 +104,7 @@ Singleton {
         return (v < 9.95 ? v.toFixed(1) : Math.round(v)) + "KMG"[i];
     }
 
-    // hwmon indices shuffle between boots (coretemp is hwmon7 today), so find it
-    // by name once at startup rather than hardcoding an index.
+    // hwmon indices shuffle between boots, so find it by name.
     Process {
         running: true
         command: ["sh", "-c", "grep -El '^(coretemp|k10temp|zenpower|cpu_thermal)$' /sys/class/hwmon/*/name | head -1"]
@@ -134,9 +116,7 @@ Singleton {
         }
     }
 
-    // local.conf's SVC_GPU=0 skips the probe outright (rather than just hiding
-    // the module once probed) -- on weak/battery-limited hardware there is no
-    // reason to even shell out to nvidia-smi every poll.
+    // SVC_GPU=0 skips the probe outright.
     Process {
         running: Local.svcGpu
         command: ["sh", "-c", "command -v nvidia-smi >/dev/null && nvidia-smi -L >/dev/null 2>&1 && echo yes || echo no"]
@@ -244,8 +224,7 @@ Singleton {
 
     Process {
         id: diskProc
-        // Every local real filesystem, not just / -- the HDD shows up on its
-        // own once mounted. Columns: size used avail mountpoint.
+        // Columns: size used avail mountpoint.
         command: ["sh", "-c", "df -P -B1 -l -x tmpfs -x devtmpfs -x efivarfs -x squashfs -x overlay 2>/dev/null"
                   + " | awk 'NR>1 && $6 !~ /^\\/boot/ { print $2, $3, $4, $6 }'"]
         stdout: StdioCollector {
@@ -272,8 +251,7 @@ Singleton {
                   "--format=csv,noheader,nounits"]
         stdout: StdioCollector {
             onStreamFinished: {
-                // "12, 512, 2048, 47, 26.8" -- util%, vram used/total
-                // in MiB, temp C, power draw W. The last is [N/A] on some cards -> -1.
+                // "12, 512, 2048, 47, 26.8": util %, VRAM used/total MiB, temp C, power W ([N/A] on some cards -> -1).
                 const f = text.trim().split("\n")[0].split(",").map(s => parseFloat(s.trim()));
                 if (f.length < 4 || f.slice(0, 4).some(isNaN)) return;
                 root.gpuUtil = f[0] / 100;
@@ -286,8 +264,7 @@ Singleton {
     }
 
     function sampleCpu(): void {
-        // First line of /proc/stat: cpu user nice system idle iowait irq softirq steal ...
-        // These are cumulative jiffies since boot, so usage is the delta between samples.
+        // Cumulative jiffies since boot, so usage is the delta between samples.
         const lines = statView.text().split("\n");
         root.cores = Math.max(1, lines.filter(l => /^cpu\d/.test(l)).length);
         const line = lines[0];
@@ -310,8 +287,7 @@ Singleton {
     }
 
     function sampleMem(): void {
-        // MemAvailable already accounts for reclaimable cache, which is what
-        // "used" should mean here -- MemFree alone would read ~95% on any box.
+        // MemAvailable, not MemFree: that reads ~95% used on any box.
         const t = memView.text();
         const total = /MemTotal:\s+(\d+)/.exec(t);
         const avail = /MemAvailable:\s+(\d+)/.exec(t);
@@ -320,8 +296,6 @@ Singleton {
             root.ramTotalBytes = Number(total[1]) * 1024;
             root.ramUsedBytes = root.ramTotalBytes - Number(avail[1]) * 1024;
 
-            // Cache the kernel would hand back under pressure; shown as its own
-            // segment so "used" vs "just cached" is visible at a glance.
             const kb = k => { const m = new RegExp("^" + k + ":\\s+(\\d+)", "m").exec(t); return m ? Number(m[1]) : 0; };
             const cache = (kb("Buffers") + kb("Cached") + kb("SReclaimable") - kb("Shmem")) * 1024;
             root.ramCacheBytes = Math.max(0, Math.min(cache, root.ramTotalBytes - root.ramUsedBytes));
@@ -344,8 +318,6 @@ Singleton {
     }
 
     function sampleNet(): void {
-        // Same cumulative-counter delta as the CPU sampler, over the interface
-        // that currently holds the default route.
         if (root.netIface === "") return;
 
         for (const line of netView.text().split("\n")) {

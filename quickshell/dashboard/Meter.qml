@@ -1,11 +1,6 @@
 import QtQuick
 import ".."
 
-// A labelled horizontal bar: label, track, caption. Either one `value` in
-// `barColor`, or `segments` ([{v, color}], fractions of the whole) drawn as
-// separate pills for a stacked reading (memory used / cache / free). Hover
-// treatment (tinted row plus a 3px accent edge) is the old StatBar's, shared
-// with the menu cards so it feels native to the rest of the rice.
 Item {
     id: root
 
@@ -13,17 +8,12 @@ Item {
     property color labelColor: Theme.dim
     property real value: 0              // 0..1
     property color barColor: Colors.accent
-    property var segments: []
     property string caption
     property color captionColor: Theme.fg
 
     property int labelWidth: Math.round(46 * Theme.s)
     property int captionWidth: Math.round(54 * Theme.s)
     property real thickness: Math.round(6 * Theme.s)
-
-    readonly property var parts: root.segments.length > 0
-        ? root.segments
-        : [{ v: root.value, color: root.barColor }]
 
     implicitHeight: Math.round(22 * Theme.s)
 
@@ -88,33 +78,21 @@ Item {
         radius: height / 2
         color: Theme.track
 
-        Row {
-            anchors.fill: parent
-            spacing: Math.round(2 * Theme.s)
+        Rectangle {
+            height: parent.height
+            radius: height / 2
+            width: parent.width * Math.max(0, Math.min(1, root.value))
+            visible: width > 0.5
+            color: root.barColor
 
-            Repeater {
-                model: root.parts
-
-                Rectangle {
-                    required property var modelData
-                    readonly property real gaps: (root.parts.length - 1) * 2
-
-                    height: track.height
-                    radius: height / 2
-                    width: Math.max(0, (track.width - gaps) * Math.max(0, Math.min(1, modelData.v)))
-                    visible: width > 0.5
-                    color: modelData.color
-
-                    Behavior on width {
-                        NumberAnimation {
-                            duration: Theme.durBar
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Theme.easeOutQuint
-                        }
-                    }
-                    Behavior on color { ColorAnimation { duration: Theme.durHover } }
+            Behavior on width {
+                NumberAnimation {
+                    duration: Theme.durBar
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.easeOutQuint
                 }
             }
+            Behavior on color { ColorAnimation { duration: Theme.durHover } }
         }
     }
 

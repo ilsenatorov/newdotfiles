@@ -5,21 +5,13 @@ import Quickshell.Wayland
 import "../.."
 import "../../ui"
 
-// Workspace pills for this bar's monitor, read from Quickshell.Hyprland.
-// ext-workspace-v1 (Quickshell.WindowManager) was used before, but its
-// per-output groups never picked up the external monitor, so that bar stayed
-// empty. Dispatches go over Hyprland's socket in Lua form: this Hyprland
-// config is Lua and its IPC evaluates dispatch arguments as Lua. The active
-// submap indicator lives here so it shares the workspaces pill.
+// Not ext-workspace-v1: its per-output groups never picked up the external monitor.
 Item {
     id: root
 
     required property var screen
 
-    // Active submap (e.g. "resize" from hypr/hyprland.lua), updated from Hyprland's
-    // socket2 "submap" events below. Hyprland emits "submap global" when the submap
-    // is exited, so a genuinely active mode is any non-empty data other than
-    // "global" -- that is what the indicator's visible guard checks.
+    // Hyprland reports leaving a submap as "submap global".
     property string submap: ""
 
     // Special workspaces have negative ids; only numbered ones get a pill.
@@ -35,8 +27,7 @@ Item {
     implicitWidth: row.implicitWidth
     implicitHeight: Theme.barHeight
 
-    // One highlight that slides between pills. The delegates are rebuilt whenever a
-    // workspace comes or goes, so it keeps its last place until a new one claims it.
+    // Delegates are rebuilt when a workspace comes or goes, so the highlight waits for a new pill to claim it.
     property Item activePill: null
     Binding {
         target: highlight
@@ -74,8 +65,6 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: Math.round(2 * Theme.s)
 
-        // The SUPER+T hub for mouse-only use. Same IPC call as the keybind,
-        // so a second click (or SUPER+T) closes it again.
         Text {
             anchors.verticalCenter: parent.verticalCenter
             width: implicitWidth + Math.round(8 * Theme.s)
@@ -122,9 +111,7 @@ Item {
                     highlighted: hover.containsMouse
                 }
 
-                // Keybind letter laid over the minimap, faint enough that the
-                // windows still read through it. The outline keeps it
-                // legible on the solid focused-window cell.
+                // Outlined so it stays legible on the solid focused-window cell.
                 Text {
                     anchors.centerIn: map
                     text: root.keyLabel(ws.modelData)
@@ -165,10 +152,7 @@ Item {
         }
     }
 
-    // Scroll anywhere on the workspace pill to switch, same Lua-dispatch form
-    // as the SUPER+wheel keybind in hypr/hyprland.lua and the old
-    // waybar/config.jsonc on-scroll handlers. Sits above the Repeater so it
-    // catches wheel events the per-workspace MouseAreas don't claim.
+    // Above the Repeater, to catch wheel events the pills' MouseAreas don't claim.
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.NoButton
@@ -178,23 +162,17 @@ Item {
         }
     }
 
-    // Straight over the socket: a shared hyprctl Process dropped every
-    // wheel step that arrived while the previous one was still running.
+    // Not a shared hyprctl Process: that dropped wheel steps while one was still running.
     function dispatch(call: string): void {
         Hyprland.dispatch(call);
     }
 
     // ---- hover preview --------------------------------------------------
-    // Resting on a pill opens a big WorkspaceMap under it with app icons and
-    // window titles. Once open it follows the mouse across pills with no
-    // delay; it is click-through (empty mask) so it never steals the hover.
     property Item hoveredPill: null
     property Item previewPill: null
-    // Last non-null previewPill, so the closing preview keeps its content
-    // while ui/Reveal.qml animates it out (same latch as shell.shownPanel).
+    // Keeps the closing preview's content while Reveal animates it out.
     property Item shownPill: null
-    // Screen x of shownPill's centre. mapToItem isn't a binding, so it is
-    // measured whenever the preview moves to a pill.
+    // mapToItem isn't a binding, so this is measured whenever the preview moves.
     property real previewX: 0
     onPreviewPillChanged: {
         if (!previewPill) return;
@@ -220,18 +198,14 @@ Item {
         interval: 350
         onTriggered: root.previewPill = root.hoveredPill
     }
-    // Bridges the 2px gaps between pills so moving along the row doesn't
-    // flicker the preview shut.
+    // Bridges the gaps between pills, so the preview doesn't flicker shut.
     Timer {
         id: closeDelay
         interval: 120
         onTriggered: if (!root.hoveredPill) root.previewPill = null
     }
 
-    // A layer-shell window, not a PopupWindow: Hyprland routes the pointer
-    // to an open xdg_popup, so the pills stopped seeing hover (the preview
-    // could neither follow nor close). An empty-mask layer surface is fully
-    // click- and hover-through.
+    // Not a PopupWindow: Hyprland routes the pointer to an open xdg_popup, so the pills would stop seeing hover.
     PanelWindow {
         id: preview
 
@@ -247,8 +221,6 @@ Item {
         WlrLayershell.namespace: "quickshell-panel"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-        // Centred under the pill, with the card one barMarginTop below the
-        // bar like the dropdown panels (minus the Surface's shadow headroom).
         anchors { top: true; left: true }
         margins {
             top: Theme.barHeight + Theme.barMarginTop * 2 - Theme.inset
@@ -306,10 +278,7 @@ Item {
         }
     }
 
-    // WorkspaceMap reads window geometry from each toplevel's lastIpcObject,
-    // which Quickshell only updates on refreshToplevels(). Refresh (debounced)
-    // on events that move windows, and poll slowly as well: Hyprland emits no
-    // event for a resize.
+    // Polled as well as event-driven: Hyprland emits no event for a resize.
     readonly property var layoutEvents: [
         "openwindow", "closewindow", "movewindowv2", "changefloatingmode",
         "fullscreen", "activewindowv2", "workspacev2", "moveworkspacev2",
@@ -339,8 +308,7 @@ Item {
         function onRawEvent(event) {
             if (event.name === "submap") root.submap = event.data;
             else if (root.layoutEvents.includes(event.name)) refreshToplevels.restart();
-            // workspacev2 is credited to whichever monitor Quickshell thinks has focus, which is
-            // wrong when the switch crosses monitors; re-read each monitor's real active workspace.
+            // Quickshell credits workspacev2 to the focused monitor, wrong when a switch crosses monitors.
             if (["monitoraddedv2", "monitorremovedv2", "configreloaded", "workspacev2", "focusedmonv2"].includes(event.name))
                 Hyprland.refreshMonitors();
         }

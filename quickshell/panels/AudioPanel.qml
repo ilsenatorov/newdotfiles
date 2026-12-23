@@ -2,32 +2,20 @@ import QtQuick
 import ".."
 import "../services"
 
-// Replaces pavucontrol's default-sink slider and its Output Devices tab.
-// Volume/mute plus output switching -- pavucontrol's *per-app* stream
-// routing still has no equivalent here; it stays installed for that.
-//
-// Fully keyboard-drivable, same contract as Bluetooth.qml: Up/Down move the
-// selection through the output devices, Enter makes the selected one the
-// default sink, Left/Right nudge the volume, M toggles mute. shell.qml grabs
-// keyboard focus onto this root the moment the panel is toggled open.
 Column {
     id: root
     width: parent ? parent.width : Theme.panelW
     spacing: Math.round(10 * Theme.s)
     focus: true
 
-    // Starts on the *active* output rather than at -1, so Enter is never a
-    // surprise and Down from a fresh open steps to the next real candidate.
+    // Starts on the active output, so a stray Enter changes nothing.
     property int currentIndex: Audio.sinkIndex
 
     // Devices come and go (a headset unplugs); keep the cursor on something.
-    onCurrentIndexChanged: {
-        if (root.currentIndex >= Audio.sinks.length)
-            root.currentIndex = Audio.sinks.length - 1;
-    }
+    readonly property int sinkCount: Audio.sinks.length
+    onSinkCountChanged: if (root.currentIndex >= root.sinkCount) root.currentIndex = root.sinkCount - 1
 
-    // See Network.qml's Component.onCompleted for why this is needed on top
-    // of `focus: true` -- without it the keys silently do nothing.
+    // `focus: true` alone loses the race with the Loader (see Network.qml).
     Component.onCompleted: root.forceActiveFocus()
 
     Keys.onDownPressed: {
@@ -140,8 +128,6 @@ Column {
         color: Theme.dim
     }
 
-    // A Repeater in a Column, like the other bar panels -- the device count
-    // is small and fixed by hardware, so there is nothing here to scroll.
     Repeater {
         model: Audio.sinks
 

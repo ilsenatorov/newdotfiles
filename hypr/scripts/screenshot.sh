@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Wayland screenshots for Hyprland. Replaces i3-scrot (Print) and i3/scrot.sh.
+# Wayland screenshots for Hyprland.
 #
 # Modes (see the Print binds in hypr/hyprland.lua):
 #   full    whole output          -> file + clipboard
@@ -8,17 +8,12 @@
 #   active  the focused window    -> file + clipboard   (needs hyprshot, no clicking)
 #   clip    drag a rectangle      -> clipboard only, no file
 #   edit    drag a rectangle      -> swappy for annotation
-#
-# hyprshot is used for `window` because picking a window beats guessing its
-# rectangle; everything else stays on plain grim/slurp so the script keeps
-# working with nothing but the base packages installed.
 set -euo pipefail
 
 DIR="${HOME}/Pictures/Screenshots"
 NAME="${DIR}/screenshot-$(date +%Y%m%d-%H%M%S).png"
 
-# wl-copy guesses the type from the byte stream otherwise, and some apps only
-# accept a declared image/png target.
+# Some apps only accept a declared image/png.
 copy() { wl-copy -t image/png; }
 
 need() {
@@ -45,12 +40,7 @@ case "${1:-full}" in
 	window | active)
 		need hyprshot hyprshot
 		mkdir -p "$DIR"
-		# hyprshot exits 1 even on success (it writes the file, then its cleanup
-		# path returns nonzero), so `set -e` would abort here. Judge the result
-		# by whether the file landed, not by the exit status.
-		#
-		# -z freezes the screen while picking so hover menus stay put; `active`
-		# needs a second --mode naming what to grab, per `hyprshot --help`.
+		# hyprshot exits 1 even on success, so judge by whether the file landed.
 		if [ "$1" = "active" ]; then
 			hyprshot -m active -m window -o "$DIR" -f "$(basename "$NAME")" || true
 		else

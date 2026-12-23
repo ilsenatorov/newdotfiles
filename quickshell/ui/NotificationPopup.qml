@@ -5,13 +5,6 @@ import Quickshell.Wayland
 import ".."
 import "../services"
 
-// One toast. Geometry/behavior ported 1:1 from mako/config: 380 wide, radius
-// 12, border 2, padding 10/14, markup+icons on, left-click dismiss,
-// right-click dismiss-all (handled by the stack, see NotificationStack.qml),
-// left-click takes you to the sender (see activate()),
-// middle-click invokes the default action. Per-urgency border/text color and
-// timeout mirror mako's [urgency=low]/[urgency=critical] rules; critical
-// never auto-expires, same as mako's default-timeout=0 there.
 Rectangle {
     id: root
 
@@ -29,10 +22,7 @@ Rectangle {
     border.width: Theme.notifBorder
     border.color: critical ? Theme.red : low ? Theme.rule : Colors.accent
 
-    // mako's default-timeout: 6000 normal, 4000 low, critical never expires.
-    // Notification.expireTimeout is read-only (server-negotiated) so this is
-    // applied here rather than on the model object; a sender that asked for
-    // its own positive timeout is honored instead.
+    // expireTimeout is read-only, so the per-urgency defaults are applied here; critical never expires.
     Timer {
         running: !critical
         interval: notification.expireTimeout > 0 ? notification.expireTimeout
@@ -52,11 +42,7 @@ Rectangle {
         }
     }
 
-    // Focus the window the notification came from, then run its default
-    // action (opens the chat/tab in Slack, Telegram, browsers) or dismiss.
-    // x-hyprland-address is our own hint: ~/.claude/notify.sh sets it to the
-    // exact kitty window Claude runs in. It's Lua-eval'd by Hyprland, hence
-    // the strict pattern. Otherwise match the app's window by class.
+    // The hint (set by ~/.claude/notify.sh) is Lua-eval'd by Hyprland, hence the strict pattern.
     function activate(): void {
         const addr = String(notification.hints["x-hyprland-address"] ?? "");
         if (/^0x[0-9a-f]+$/.test(addr)) {
@@ -64,9 +50,7 @@ Rectangle {
         } else {
             const want = [notification.desktopEntry, notification.appName]
                 .filter(n => n).map(n => n.toLowerCase());
-            // ponytail: first window of the app wins; several windows of one
-            // app (browsers) may focus the wrong one -- the default action
-            // usually corrects that by raising its own window.
+            // ponytail: first window of the app wins; with several, its default action usually raises the right one.
             const win = ToplevelManager.toplevels.values.find(t => {
                 const id = t.appId.toLowerCase();
                 // an empty appId would match everything via n.includes("")

@@ -1,6 +1,4 @@
 #!/bin/bash
-# Prints the active Wi-Fi connection's password on stdout. Ported from
-# omarchy's omarchy-network-password.
 
 set -euo pipefail
 

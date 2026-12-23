@@ -1,9 +1,6 @@
 import QtQuick
 import ".."
 
-// A small on/off switch for the Quick page and the notification center's
-// DND. Like ui/Slider.qml it holds no state: bind `checked`, react to
-// `toggled`.
 Rectangle {
     id: root
 

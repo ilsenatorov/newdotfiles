@@ -1,14 +1,5 @@
 #!/usr/bin/env bash
-# Push the GTK look onto the gsettings channel.
-#
-# Why this exists: under Wayland there is no XSettings daemon, and libadwaita
-# (GTK4) plus xdg-desktop-portal-gtk read org.gnome.desktop.interface rather
-# than gtk-4.0/settings.ini. Without this, GTK4 apps and portal file dialogs
-# stay light even though the ini files say dark. GTK3 apps read the ini
-# directly, so they are already correct -- these keys just keep the two stores
-# from disagreeing.
-#
-# Idempotent; run at every session start from hypr/hyprland.lua.
+# Wayland has no XSettings daemon: GTK4 and the portal take the dark theme from gsettings, not settings.ini.
 set -u
 
 command -v gsettings >/dev/null 2>&1 || exit 0
@@ -27,14 +18,12 @@ pick() {
 }
 
 SUBDIR=themes
-# adw-gtk3-dark is the better match for modern apps but is not in the base
-# install; Adwaita-dark always exists.
+# adw-gtk3-dark is optional; Adwaita-dark always exists.
 GTK_THEME=$(pick adw-gtk3-dark Adwaita-dark)
 
 SUBDIR=icons
 ICON_THEME=$(pick Papirus-Dark Papirus Adwaita)
-# Bibata is the intended cursor (see hypr/hyprland.lua, which sets the matching
-# XCURSOR_THEME); Adwaita is the always-present fallback.
+# Same cursor as hypr/hyprland.lua; Adwaita always exists.
 CURSOR_THEME=$(pick Bibata-Modern-Ice Bibata-Modern-Classic Adwaita)
 
 set -- \
@@ -53,8 +42,7 @@ while [ "$#" -gt 0 ]; do
 	shift 2
 done
 
-# Apply to the running compositor too, so the cursor changes without a relogin.
-# (hl.env in hyprland.lua only affects clients started after it.)
+# hl.env in hyprland.lua only affects apps started later.
 if command -v hyprctl >/dev/null 2>&1; then
 	hyprctl setcursor "$CURSOR_THEME" 24 >/dev/null 2>&1 || true
 fi

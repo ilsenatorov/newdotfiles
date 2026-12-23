@@ -7,19 +7,12 @@ import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
 import ".."
 
-// Thin wrapper over the Mpris service. Event-driven over D-Bus -- no playerctl
-// subprocess and no polling, so an idle player costs nothing. Spotify needs
-// nothing special: its desktop client publishes org.mpris.MediaPlayer2.spotify
-// like any other player, it is just preferred when several are around.
 Singleton {
     id: root
 
-    // The player that was playing most recently. Remembered so pausing keeps
-    // the bar pill and panel on the same track instead of dropping to null
-    // (or jumping to whichever other player happens to be first).
+    // Remembered so pausing keeps the bar and panel on the same track.
     property MprisPlayer last: null
-    // Set by cyclePlayer(): the user picked this one, so it wins over the
-    // "whoever is playing" rule until it goes away.
+    // Set by cyclePlayer(): wins over "whoever is playing" until it goes away.
     property MprisPlayer pinned: null
 
     readonly property var players: Mpris.players.values
@@ -38,8 +31,7 @@ Singleton {
         return list.find(p => root.isSpotify(p)) ?? list[0] ?? null;
     }
 
-    // Watches every player, not just the chosen one: `player` itself reads
-    // `last`, so updating it from onPlayerChanged would be a binding loop.
+    // Every player, not just the chosen one: `player` reads `last`, so onPlayerChanged would be a binding loop.
     Instantiator {
         model: Mpris.players
 
@@ -50,7 +42,6 @@ Singleton {
         }
     }
 
-    // A player exists (playing or paused) -- what the bar pill and panel key on.
     readonly property bool present: player !== null
     // Something is actually playing -- the dashboard's now-playing row.
     readonly property bool active: player !== null && player.isPlaying
@@ -71,8 +62,7 @@ Singleton {
         return a === "" ? t : t + "  —  " + a;
     }
 
-    // MprisPlayer.position is computed locally from the last D-Bus update and
-    // only re-emits when told to -- this is that nudge, and it costs no IPC.
+    // position is computed locally and only re-emits when told to; this costs no IPC.
     Timer {
         running: root.active && root.player.positionSupported
         repeat: true
@@ -104,10 +94,7 @@ Singleton {
     }
 
     // ---- per-app volume ---------------------------------------------------
-    // Spotify's MPRIS Volume is unreliable (often read-only or ignored), so
-    // the player's own Pipewire playback stream is the real volume knob.
-    // Matched on the stream's application/binary name against the player's
-    // identity/desktop entry; MPRIS volume is the fallback.
+    // Spotify's MPRIS volume is often ignored, so prefer the app's own Pipewire stream.
     readonly property var stream: {
         if (!player) return null;
         const keys = [player.identity, player.desktopEntry].filter(s => s).map(s => s.toLowerCase());
@@ -115,8 +102,7 @@ Singleton {
         return Pipewire.nodes.values.find(n => {
             if (!n.isStream) return false;
             const p = n.properties || {};
-            // Playback only -- a recording stream (a mic capture) of the same
-            // app would otherwise be a match too.
+            // Playback only: the same app's mic capture would match too.
             if (!String(p["media.class"] || "").startsWith("Stream/Output")) return false;
             const hay = [p["application.name"], p["application.process.binary"], p["node.name"]]
                 .filter(s => s).map(s => String(s).toLowerCase());
@@ -140,8 +126,6 @@ Singleton {
     function nudgeVolume(d: real): void { setVolume(root.volume + d); }
 
     // ---- cover colour -----------------------------------------------------
-    // The panel tints its progress bar and play button from the cover, the
-    // way the rest of the shell takes its accent from the wallpaper.
     ColorQuantizer {
         id: quant
         source: root.artUrl

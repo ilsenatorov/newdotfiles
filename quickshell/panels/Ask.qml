@@ -3,18 +3,6 @@ import ".."
 import "../ui"
 import "../services"
 
-// SUPER+T, i: quick-question overlay. Purely a view: all state and process
-// management live in AskService (services/AskService.qml) as a singleton, so
-// an in-flight question or a background conversation survives this Item
-// being destroyed when the overlay closes (shell.qml's Loader tears it down
-// on every close -- a fresh instance is created on every open).
-//
-// Every fresh open starts a brand-new, blank conversation (AskService's
-// startNewConversation, called from shell.qml before this loads). Closing
-// doesn't end it: it's a real pi session plus our own transcript file, both
-// still there when you come back. Tab/Shift+Tab cycle through past
-// conversations (most recent first) so you can pick one up and keep typing
-// into it.
 Item {
     id: root
 
@@ -23,9 +11,6 @@ Item {
 
     signal closeRequested()
 
-    // Message text: read-only but mouse-selectable, so commands in an answer
-    // can be selected and Ctrl+C'd. Clicking takes focus from the input;
-    // click the input again to keep typing.
     component Body: TextEdit {
         readOnly: true
         selectByMouse: true
@@ -37,19 +22,13 @@ Item {
         font.pixelSize: Theme.fsValue
     }
 
-    // TextInput's own `focus: true` isn't enough to win active focus when
-    // it's created by a Loader (shell.qml's askLoader) -- the FocusScope
-    // above it may already have settled its focus chain before this item
-    // exists, so give it an explicit kick once it's actually on screen.
+    // `focus: true` alone can lose the race when a Loader creates this inside a FocusScope.
     Component.onCompleted: input.forceActiveFocus()
 
     Surface {
         anchors.fill: parent
     }
 
-    // Anchors rather than Column below: the transcript needs to fill
-    // whatever space the header/input/status rows leave, not just take its
-    // implicit size.
     Item {
         id: col
         anchors.fill: parent
@@ -115,10 +94,7 @@ Item {
                 focus: true
                 enabled: !AskService.running
 
-                // Enter asks. Ctrl+Enter hands this conversation off to a
-                // full terminal. Tab/Shift+Tab browse past conversations --
-                // handled here (not left to Qt's default focus-on-Tab) since
-                // there's nowhere else in this popup for focus to go anyway.
+                // Tab is handled here: there is nowhere else in this popup for focus to go.
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                         if (event.modifiers & Qt.ControlModifier) {

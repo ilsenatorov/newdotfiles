@@ -1,15 +1,11 @@
 #!/usr/bin/env python3
-# Prints "<evdev keycode> <1|0>" on every key press/release, for the SUPER+A
-# cheat sheet (ui/KeymapOverlay.qml) -- it has no keyboard focus, so it can't
-# see keys itself. Needs read access to /dev/input (the `input` group).
-# Quickshell only runs this while the overlay is shown.
+# Prints "<evdev keycode> <1|0>" per key event for the SUPER+A cheat sheet; needs the `input` group.
 import re, selectors, struct
 
 EVENT = struct.Struct("llHHi")  # struct input_event: timeval, type, code, value
 EV_KEY = 1
 
-# Every device with the kbd handler. Not /dev/input/by-id: Bluetooth
-# keyboards (the TOTEM) get no symlink there.
+# Not /dev/input/by-id: Bluetooth keyboards get no symlink there.
 with open("/proc/bus/input/devices") as f:
     events = re.findall(r"^H: Handlers=.*\bkbd\b.*?\b(event\d+)", f.read(), re.M)
 

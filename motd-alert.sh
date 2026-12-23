@@ -86,8 +86,7 @@ touch "$state/seen" "$state/alerted"
 seen=$(lines <"$state/seen")
 alerted=$(lines <"$state/alerted")
 
-# Two checks in a row before alerting: services restarting during an upgrade, or a
-# brief load spike, shouldn't reach the phone.
+# Two checks in a row, so an upgrade's restarts or a load spike don't reach the phone.
 confirmed=$(both "$current" "$seen")
 fresh=$(only_first "$confirmed" "$alerted")
 cleared=$(only_first "$alerted" "$current")

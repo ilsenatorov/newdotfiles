@@ -1,7 +1,5 @@
 #!/bin/bash
-# nmcli wrapper behind panels/Network.qml -- the connection types
-# Quickshell.Networking can't set up on its own (open networks, WPA-Enterprise,
-# hidden SSIDs, re-entering a wrong saved password) plus an on-demand rescan.
+# nmcli wrapper for the connection types Quickshell.Networking can't set up itself.
 #
 #   wifi-connect.sh psk    <ifname> <ssid>                    (password on stdin)
 #   wifi-connect.sh open   <ifname> <ssid>
@@ -9,10 +7,7 @@
 #   wifi-connect.sh hidden <ifname> <ssid>                    (password on stdin, empty = open)
 #   wifi-connect.sh rescan <ifname>
 #
-# Secrets come in on stdin so they never sit in this script's argv; nmcli
-# itself still takes them as arguments for the brief moment it runs. On
-# failure a single human-readable line goes to stderr and the exit code is
-# non-zero.
+# Secrets come in on stdin to stay out of argv; a failure prints one readable line to stderr.
 
 set -uo pipefail
 
@@ -69,8 +64,7 @@ fi
 
 case $mode in
 	rescan)
-		# NM refuses a rescan while one is already running (or right after one);
-		# that's not an error from the user's point of view.
+		# NM refuses a rescan while one is running; that isn't an error to the user.
 		nmcli device wifi rescan ifname "$iface" >/dev/null 2>&1
 		exit 0
 		;;
@@ -86,8 +80,7 @@ case $mode in
 			exit 2
 		}
 
-		# A saved profile with the wrong password: fix the secret in place so any
-		# other tweaks (autoconnect priority, metered, ...) survive.
+		# Fixed in place, so the profile's other settings survive.
 		uuid=$(profiles_for "$ssid" | head -n1)
 		if [[ -n $uuid ]]; then
 			case $(nmcli --get-values 802-11-wireless-security.key-mgmt connection show uuid "$uuid" 2>/dev/null) in

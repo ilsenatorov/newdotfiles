@@ -2,8 +2,6 @@ import QtQuick
 import "../.."
 import "../../services"
 
-// Bell + unread count; a crossed-out bell while Do Not Disturb is on.
-// Click opens the notification center, right-click flips DND.
 Text {
     id: root
 

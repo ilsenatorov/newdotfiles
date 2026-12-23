@@ -14,8 +14,7 @@ Singleton {
     property bool isDay: true
     property bool valid: false
 
-    // Next 24 hours, for the dashboard's forecast chart:
-    // [{t (ms epoch), temp (C), pop (precipitation probability 0..100), code, day}].
+    // [{t (ms epoch), temp (C), pop (0..100), code, day}]
     property var hourly: []
 
     // WMO weather codes, collapsed to the handful of buckets worth drawing.
@@ -76,9 +75,6 @@ Singleton {
         }
     }
 
-    // local.conf's SVC_WEATHER=0 stops this timer outright -- on a weak
-    // machine there is no reason to shell out to curl every 15 minutes for a
-    // widget that may not even be in BAR_LEFT/CENTER/RIGHT.
     Timer {
         running: Local.svcWeather
         repeat: true

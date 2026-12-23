@@ -1,8 +1,6 @@
 import QtQuick
 import ".."
 
-// One row of the Network / Bluetooth lists: glyph, title + subtitle, and
-// optional trailing battery, lock, forget and check marks.
 Rectangle {
     id: row
 

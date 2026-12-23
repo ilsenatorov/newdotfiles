@@ -31,10 +31,7 @@ prune=()
 for d in "${skip_dirs[@]}"; do prune+=(-name "$d" -o); done
 prune+=(-name .git)
 
-# A folder deleted elsewhere that still holds files this machine ignores (its big files,
-# .stignore-local) can't be deleted here, and Syncthing retries forever. Move it aside
-# instead: nothing is lost, the error clears, and motd.sh nags until it's sorted.
-# Not (?d) on the big files: that would silently delete files no other machine has.
+# Syncthing can't delete a folder that holds ignored files; move it aside so nothing is lost. (?d) would delete them.
 orphans() {
 	local entry id path dir dst
 	key=$(syncthing cli config gui apikey get 2>/dev/null) || return 0
@@ -82,8 +79,7 @@ check() {
 
 api() { curl -fsS --max-time 5 -H "X-API-Key: $key" "http://127.0.0.1:8384/rest/$1" "${@:2}"; }
 
-# One line, and exit 0 only when it's safe (or the user chose) to turn this machine off:
-#   off (no syncthing here: nothing to wait for) | paused | offline | syncing N | synced
+# Exit 0 only when it's safe (or chosen) to turn this machine off.
 status() {
 	if ! systemctl --user -q is-active syncthing.service 2>/dev/null ||
 		! key=$(syncthing cli config gui apikey get 2>/dev/null); then
@@ -119,13 +115,15 @@ status() {
 	echo synced
 }
 
-# JSON for the bar panel: what each folder still has to send to the hub (up) and
-# receive from it (down), in items and bytes.
+# up = still to send to the hub, down = still to receive.
 info() {
 	local self peer id out='[]' up down
-	key=$(syncthing cli config gui apikey get 2>/dev/null) || { echo '[]'; return 0; }
+	key=$(syncthing cli config gui apikey get 2>/dev/null) || {
+		echo '[]'
+		return 0
+	}
 	self=$(syncthing device-id)
-	peer=$(syncthing cli config devices list | grep -vx "$self" | head -1)
+	peer=$(syncthing cli config devices list | grep -vx "$self" | head -1 || true)
 	for id in $(syncthing cli config folders list); do
 		down=$(api "db/status?folder=$id" 2>/dev/null) || continue
 		up='{"needItems":0,"needBytes":0}'
@@ -168,8 +166,7 @@ case "${1:-}" in
 		;;
 	--wait)
 		deadline=$((SECONDS + ${2:-120}))
-		# A just-saved file sits in the watcher's ~10 s delay and would read as synced,
-		# so rescan first. Only then: mid-sync the scan queues behind the pull for minutes.
+		# A just-saved file still reads as synced, so rescan first; mid-sync that would queue for minutes.
 		if [ "$(status)" = synced ]; then
 			key=$(syncthing cli config gui apikey get)
 			api db/scan -X POST --max-time 30 >/dev/null || true
@@ -187,7 +184,7 @@ case "${1:-}" in
 esac
 
 if [ $# -ne 3 ]; then
-	sed -n '5,8p' "$0" >&2
+	sed -n '5,11p' "$0" >&2
 	exit 1
 fi
 peer_name=$1 peer_id=$2 peer_ip=$3
@@ -247,8 +244,7 @@ for entry in "${folders[@]}"; do
 	id=${entry%%:*} path=${entry#*:}
 	"${cfg[@]}" folders list | grep -x "$id" >/dev/null ||
 		"${cfg[@]}" folders add --id "$id" --label "$id" --path "$path"
-	# The watcher misses edits in a folder that was deleted and recreated, and git can
-	# do that to .git/objects/xx. Rescans bound the delay; a walk of 90k files takes ~2s.
+	# The watcher misses edits in a folder that was deleted and recreated, as git does in .git/objects.
 	"${cfg[@]}" folders "$id" rescan-intervals set 120
 	# SYNC_FOLDER_TYPE: sendonly or receiveonly for a one-way first sync. Set before sharing.
 	"${cfg[@]}" folders "$id" type set "${SYNC_FOLDER_TYPE:-sendreceive}"

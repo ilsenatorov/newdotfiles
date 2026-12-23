@@ -1,7 +1,6 @@
 import QtQuick
 import ".."
 
-// Form button; `primary` is the filled accent one (Save / Join).
 Rectangle {
     id: root
 

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Make files sent with Taildrop land in ~/Downloads without running
-# `tailscale file get` by hand. Opt-in per machine, safe to re-run.
+# Taildrop files land in ~/Downloads without running `tailscale file get`. Opt-in, safe to re-run.
 set -euo pipefail
 
 command -v tailscale >/dev/null || {

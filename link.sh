@@ -1,30 +1,23 @@
 #!/bin/sh
 # Symlink every top-level config dir in this repo into ~/.config.
-#
-# Unlike the original version this does NOT `rm -r` the destination: anything real that
-# is in the way is moved aside to <name>.bak-<timestamp> first, and correct symlinks are
-# left alone. That matters because ~/.config/hypr can hold a live config.
+# Anything real in the way is moved to <name>.bak-<timestamp>, never deleted.
 #
 #   ./link.sh            link every dir (see below), prune dangling links
 #   ./link.sh --server   same, but only the dirs a headless box can use
 #   ./link.sh --unlink   remove every symlink this repo owns, restoring the
 #                        newest .bak-* for each if one exists
 
-# Dirs that are not ~/.config configs. sddm's theme goes to /usr/share and /etc
-# (see sddm/install.sh), claude/ is linked into ~/.claude by install.sh.
+# Not ~/.config configs: sddm goes to /usr/share, claude/ is linked by install.sh.
 skip="sddm claude"
 
 # Empty means every dir; --server narrows it to the terminal configs.
 only=""
 [ "$1" = "--server" ] && only="git nvim ranger starship"
 
-# Restore the newest backup for $1 (a full path, e.g. ~/.config/hypr) if one
-# exists, after $1 itself has been removed. Used by --unlink so backing out
-# never leaves a machine with no config at all.
+# Restores the newest backup of $1, so --unlink never leaves a machine without a config.
 restore_backup() {
 	target="$1"
-	# .bak-YYYYmmdd-HHMMSS sorts lexically in time order and globs expand
-	# sorted, so the last match is the newest.
+	# Globs expand sorted and the stamps sort by time, so the last match is the newest.
 	newest=""
 	for b in "${target}".bak-*; do
 		[ -e "$b" ] && newest="$b"
@@ -35,27 +28,21 @@ restore_backup() {
 	fi
 }
 
-if [ "$1" = "--unlink" ]; then
-	for dst in "$HOME"/.config/*; do
-		[ -L "$dst" ] || continue
-		target=$(readlink "$dst")
-		case "$target" in
-			"$HOME"/dotfiles/*) ;;
-			*) continue ;;
+# Every link into this repo, whether made by this script or by install.sh.
+owned_links() {
+	for dst in "$HOME"/.config/* "$HOME/.zshrc" "$HOME"/.claude/* "$HOME"/.claude/skills/* "$HOME"/.pi/agent/*; do
+		case "$(readlink "$dst")" in
+			"$HOME"/dotfiles/*) echo "$dst" ;;
 		esac
-		echo "UNLINK  $(basename "$dst")"
+	done
+}
+
+if [ "$1" = "--unlink" ]; then
+	owned_links | while IFS= read -r dst; do
+		echo "UNLINK  ${dst#"$HOME"/}"
 		rm "$dst"
 		restore_backup "$dst"
 	done
-
-	# .zshrc sits at the repo root; link.sh's own loop below only walks
-	# directories, so install.sh symlinks it separately -- unlink it here too.
-	if [ "$(readlink "$HOME/.zshrc" 2>/dev/null)" = "$HOME/dotfiles/.zshrc" ]; then
-		echo "UNLINK  .zshrc"
-		rm "$HOME/.zshrc"
-		restore_backup "$HOME/.zshrc"
-	fi
-
 	exit 0
 fi
 
@@ -104,22 +91,9 @@ for i in */; do
 	ln -s "$src" "$dst"
 done
 
-# Prune links this repo used to own but no longer does. Without this, removing a
-# directory from the repo leaves a dangling ~/.config entry forever -- which is
-# how conky, flashfocus, i3, picom, polybar and rofi-pass ended up broken.
-for dst in "$HOME"/.config/*; do
-	[ -L "$dst" ] || continue
-	target=$(readlink "$dst")
-
-	# only touch links that point into this repo
-	case "$target" in
-		"$HOME"/dotfiles/*) ;;
-		*) continue ;;
-	esac
-
-	# ...and only those whose target is gone
-	[ -e "$target" ] && continue
-
-	echo "PRUNE   $(basename "$dst") (dangling -> $target)"
+# Prune links whose target has left the repo.
+owned_links | while IFS= read -r dst; do
+	[ -e "$dst" ] && continue
+	echo "PRUNE   ${dst#"$HOME"/} (dangling -> $(readlink "$dst"))"
 	rm "$dst"
 done

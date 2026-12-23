@@ -1,26 +1,12 @@
 #!/usr/bin/env bash
-# Status board shown on SSH login (from .zshrc) or on demand with `motd`.
-#
-# Runs as the user at login rather than from /etc/motd, which is static text, so
-# everything is live and nothing here needs root or touches /etc. Problems go at
-# the top; a healthy box stays quiet.
-#
-# Services need no config: anything `systemctl enable`d is listed, system or user,
-# minus the plumbing filtered in the services section. Containers and tailnet peers are
-# discovered the same way, and any section whose tool is missing is left out.
-#
-#   motd.sh                     print the board
-#   motd.sh --issues            print only the problems, one per line (motd-alert.sh)
-#   motd.sh --json              the same facts for quickshell/scripts/home.sh
-#   motd.sh --refresh-updates   recount pending updates (spawned by the board)
+# Status board shown on SSH login (from .zshrc) or with `motd`. Runs as the user; needs no root.
 set -uo pipefail
 
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/motd"
 updates_file="$cache/updates"
 pacman_log=/var/log/pacman.log
 
-# checkupdates hits the network, far too slow for a login, so the board reads the
-# last count and this runs detached. A failed check (offline) keeps the old count.
+# Too slow for a login, so it runs detached; a failed check keeps the old count.
 if [ "${1:-}" = "--refresh-updates" ]; then
 	mkdir -p "$cache"
 	exec 9>"$cache/lock"
@@ -52,9 +38,7 @@ bar_w=16
 ((cols < 60)) && bar_w=8
 
 printf -v now '%(%s)T' -1
-# Fixed wording, no live numbers: motd-alert.sh compares these between runs, so
-# "disk 91%" becoming "disk 92%" would read as a new problem. The meters show the
-# numbers anyway.
+# No live numbers: motd-alert.sh compares these, so "disk 92%" after "disk 91%" would be a new problem.
 issues=()
 rows=()
 disks=()
@@ -163,8 +147,7 @@ mem_pct=$((mem_used * 100 / mem_total))
 read -r mem_used_h mem_total_h < <(numfmt --to=iec "$((mem_used * 1024))" "$((mem_total * 1024))" | xargs)
 row memory "$(meter "$mem_pct")  $dim$mem_used_h / $mem_total_h$off"
 
-# Sorted so a btrfs volume, which df lists once per subvolume, is shown as "/"
-# and not whichever subvolume came first.
+# Sorted, so a btrfs volume is shown as "/", not as one of its subvolumes.
 declare -A seen_disk
 while read -r src size used avail target; do
 	[[ $src == /* && -z ${seen_disk[$src]:-} ]] || continue
@@ -208,7 +191,6 @@ add_service() {
 		active) services+=("ok:$name") ;;
 		activating | reloading)
 			# Restart= keeps a crash loop out of "failed", so it has to be caught here.
-			# One restart isn't an alert: motd-alert.sh wants two checks in a row.
 			if [[ $sub == auto-restart* ]]; then
 				services+=("bad:$name")
 				issues+=("$name exited and is waiting to restart")
@@ -225,9 +207,7 @@ add_service() {
 			;;
 	esac
 }
-# check_scope <--system|--user> <glob>: add the enabled units the glob matches.
-# The glob reads what `systemctl enable` creates directly: list-unit-files takes
-# half a second, which is most of a login's wait.
+# check_scope <--system|--user> <glob>: globs the enable links, as list-unit-files takes half a second.
 check_scope() {
 	local scope=$1 glob=$2 unit key value id="" type="" active="" sub="" result=""
 	local wanted=()
@@ -257,8 +237,7 @@ check_scope() {
 	)
 }
 check_scope --system '/etc/systemd/system/*.wants/*.service'
-# Only default.target for the user: units hanging off anything else, like wireplumber
-# off pipewire, start on demand, so being stopped says nothing is wrong.
+# Units hanging off anything else start on demand, so stopped is normal.
 check_scope --user "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/default.target.wants/*.service"
 ((${#services[@]})) && dots services "${services[@]}"
 
@@ -336,8 +315,7 @@ if [ -n "$lan_ip$tailscale_ip" ]; then
 	row network "$lan_ip${tailscale_ip:+  ${dim}ts$off $tailscale_ip}"
 fi
 
-# The running kernel's modules go when pacman replaces it, which breaks anything
-# that loads a module later on. That makes a missing directory the reboot signal.
+# pacman removes the running kernel's modules when it replaces it, so a missing directory means reboot.
 if [ ! -d "/usr/lib/modules/$kernel" ]; then
 	issues+=("reboot needed: kernel upgraded, still running $kernel")
 fi

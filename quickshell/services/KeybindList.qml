@@ -4,11 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Every Hyprland bind, read live from `hyprctl binds -j` so it can never drift
-// from hypr/hyprland.lua. With the Lua config, Hyprland only reports binds
-// that carry a `description` -- which is why every hl.bind there has one.
-// Feeds the cheatsheet (panels/Keybinds.qml, `?` in the SUPER+T hub) and the `?` mode of the
-// SUPER+T search.
+// With the Lua config, Hyprland only reports binds that carry a description.
 Singleton {
     id: root
 
@@ -27,8 +23,7 @@ Singleton {
         return names[k] ?? (k.length === 1 ? k.toUpperCase() : k.replace(/^XF86/, ""));
     }
 
-    // Binds sit on physical keys (code:N in hypr/hyprland.lua); label them by
-    // the graphite letter on that key, as the workspace pills do.
+    // Binds sit on physical keys; label them with graphite's letter for that key.
     readonly property var codeLabels: ({
         24: "B", 25: "L", 26: "D", 27: "W", 28: "Z", 29: ";", 30: "F", 31: "O", 32: "U", 33: "J",
         38: "N", 39: "R", 40: "T", 41: "S", 42: "G", 43: "Y", 44: "H", 45: "A", 46: "E", 47: "I",
@@ -41,8 +36,7 @@ Singleton {
         return parts.join(" + ");
     }
 
-    // Cheap (one hyprctl call); run on every open so a just-reloaded config
-    // shows up without restarting the shell.
+    // Run on every open, so a reloaded config shows without restarting the shell.
     function refresh(): void {
         proc.running = false;
         proc.running = true;
@@ -57,8 +51,6 @@ Singleton {
                 try {
                     root.items = JSON.parse(text).map(b => ({
                         label: b.description || (b.key + " (" + b.dispatcher + ")"),
-                        // Picker shows sublabel after the label; the combo
-                        // reads best there, and searching matches it too.
                         sublabel: root.combo(b) + (b.submap ? "  [" + b.submap + "]" : ""),
                         glyph: b.mouse ? "󰍽" : "󰌌",
                         key: { type: "keybind" }

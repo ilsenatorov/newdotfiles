@@ -2,14 +2,7 @@ import QtQuick
 import ".."
 import "../services"
 
-// Rolling area chart over SysMon's timestamped history. Plots by sample time,
-// not by index, so the 10s samples taken while the dashboard was closed sit
-// where they belong instead of being stretched to look like 2s ones.
-//
-// series: [{values, color, label}]. Values below 0 are gaps (missing GPU).
-// Fixed 0..1 scale by default; `autoScale` fits the visible peak instead
-// (network). `mirror` draws series[0] up from a centre axis and series[1]
-// down from it -- download above, upload below.
+// series: [{values, color, label}]; plotted by sample time, and values below 0 are gaps.
 Item {
     id: root
 

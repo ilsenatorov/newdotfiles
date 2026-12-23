@@ -5,20 +5,13 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
 
-// Summary of the machine's network state for the bar module and the Network
-// panel. Replaces waybar's network#wired/network#wireless modules and
-// omarchy-network-status/-band. Wi-Fi is live Quickshell.Networking
-// bindings; Ethernet comes from nmcli (see "ethernet" below) because
-// Quickshell 0.3's NetworkManager backend only exposes Wi-Fi devices.
+// Ethernet comes from nmcli: Quickshell 0.3's NetworkManager backend only exposes Wi-Fi.
 Singleton {
     id: root
 
-    // The device currently carrying traffic, best-effort: wired over wifi
-    // (matches the old waybar behaviour where #network.wired hides itself
-    // once idle and #network.wireless takes over).
+    // Wired wins over Wi-Fi when both are up.
     readonly property var wifiDevice: findDevice(true)
-    // The Wi-Fi adapter whether or not it's connected -- what the Network
-    // panel lists networks from and scans with.
+    // Set even when not connected.
     readonly property var wifiAdapter: wifiDevice ?? findAnyWifiDevice()
 
     readonly property var wiredDevice: {
@@ -34,17 +27,11 @@ Singleton {
     readonly property var activeWifiNetwork: wifiDevice ? findActiveNetwork(wifiDevice) : null
     readonly property string ssid: activeWifiNetwork ? activeWifiNetwork.name : ""
     readonly property real signalStrength: activeWifiNetwork ? activeWifiNetwork.signalStrength : 0
-    // NetworkDevice.address is actually the interface's MAC, not an IP --
-    // Quickshell.Networking has no IPv4 property at all, so the real address
-    // is polled via `ip addr` below (ip/gateway/rates), gated on detailsActive.
+    // NetworkDevice.address is the MAC; Quickshell has no IPv4 property, so `ip` is polled below.
     readonly property string mac: wired ? wiredDevice.mac : (wifiDevice ? wifiDevice.address : "")
 
     // ---- ethernet ------------------------------------------------------------
-    // [{ name, state, connection, speed, mac }] for every NM-managed ethernet
-    // interface (unmanaged docker veths and bridges are skipped). state is
-    // nmcli's: "connected", "connecting", "disconnected" (cable in, idle),
-    // "unavailable" (no cable), ... Refreshed on every `nmcli monitor` event
-    // rather than polled.
+    // [{ name, state, connection, speed, mac }]; "disconnected" = cable in but idle, "unavailable" = no cable.
     property var ethernet: []
 
     Process {
@@ -60,8 +47,7 @@ Singleton {
                 for (const line of text.split("\n")) {
                     if (line === "") continue;
                     const [status, speed, mac] = line.split("\t");
-                    // DEVICE:TYPE:STATE:CONNECTION -- only the connection
-                    // name can contain ':' (escaped as '\:' by terse mode).
+                    // DEVICE:TYPE:STATE:CONNECTION; only the connection name can contain ':' (escaped as '\:').
                     const i1 = status.indexOf(":");
                     const i2 = status.indexOf(":", i1 + 1);
                     const i3 = status.indexOf(":", i2 + 1);
@@ -116,8 +102,6 @@ Singleton {
         onExited: root.refreshEthernet()
     }
 
-    // Plug-and-go ethernet autoconnects on its own; these are for the panel's
-    // Ethernet rows (and bring the link back after a manual disconnect).
     function ethernetConnect(name: string): void {
         ethActionProc.command = ["nmcli", "device", "connect", name];
         ethActionProc.running = true;
@@ -132,13 +116,9 @@ Singleton {
     readonly property int connectivity: Networking.connectivity
 
     // ---- connection details, polled only while the Network panel is open --
-    // (detailsActive, set by panels/Network.qml) -- gateway/throughput/totals
-    // aren't exposed by Quickshell.Networking, so these come from `ip route`
-    // and /proc/net/dev the same way SysMon already samples system-wide
-    // network stats, just scoped to whichever interface is primaryIface.
+    // Quickshell.Networking doesn't expose these.
     property bool detailsActive: false
-    // Whether the panel shows the details block ('i' toggles); lives here so
-    // it survives the panel being closed and reopened.
+    // Lives here so it survives the panel being closed.
     property bool detailsShown: true
     property string ip: ""
     property string gateway: ""
@@ -255,9 +235,7 @@ Singleton {
         return null;
     }
 
-    // Signal-strength glyph, Material Design's four-bar wifi ramp. (The old
-    // Font Awesome set fell back to a plug below 80%, which read as wired.)
-    // WifiNetwork.signalStrength is 0.0-1.0, not a percentage.
+    // signalStrength is 0..1, not a percentage.
     function signalGlyph(strength: real): string {
         if (strength >= 0.80) return "󰤨";
         if (strength >= 0.55) return "󰤥";
@@ -266,15 +244,8 @@ Singleton {
         return "󰤯";
     }
 
-    function toggleWifi(): void {
-        Networking.wifiEnabled = !Networking.wifiEnabled;
-    }
-
     // ---- scanning ----------------------------------------------------------
-    // NetworkManager only rescans on its own every couple of minutes; the
-    // panel sets scannerEnabled while open and calls rescan() for the refresh
-    // button. `scanning` is held for at least scanMinMs so the spinner reads
-    // as "something happened" even when NM answers instantly.
+    // Held for scanMinMs, so the spinner shows even when NM answers at once.
     readonly property string connectScript: Qt.resolvedUrl("../scripts/wifi-connect.sh").toString().replace("file://", "")
     readonly property int scanMinMs: 1500
     readonly property bool scanning: rescanProc.running || scanHold.running
@@ -298,8 +269,6 @@ Singleton {
     }
 
     // ---- security ----------------------------------------------------------
-    // What a network needs from the user to join: nothing, a password, or
-    // an enterprise (802.1X) username + password.
     function securityKind(net: var): string {
         switch (net.security) {
         case WifiSecurityType.Open:
@@ -334,17 +303,12 @@ Singleton {
     }
 
     // ---- joining -----------------------------------------------------------
-    // Anything Quickshell.Networking can't join by itself (unknown open
-    // networks, a new/wrong password, WPA-Enterprise, hidden SSIDs) goes
-    // through scripts/wifi-connect.sh. The process lives here rather than in
-    // the panel so closing the panel mid-connect doesn't kill nmcli.
+    // Lives here, not in the panel, so closing the panel mid-connect doesn't kill nmcli.
     property string joiningSsid: ""
     property string lastError: ""
     property string lastErrorSsid: ""
 
-    // A join failed in a way the user can fix by (re)typing credentials --
-    // the panel reopens that network's password form. `kind` is
-    // "psk" / "eap" / "hidden".
+    // The user can fix it by retyping credentials; `kind` is "psk" | "eap" | "hidden".
     signal credentialsRejected(string ssid, string kind, string message)
 
     readonly property bool joining: joinProc.running
@@ -378,8 +342,7 @@ Singleton {
         }
     }
 
-    // kind: "open" | "psk" | "eap" | "hidden"; extra: trailing script args
-    // (EAP method + identity); secret: written to the script's stdin.
+    // kind: "open" | "psk" | "eap" | "hidden"; extra: EAP method + identity; secret goes to the script's stdin.
     function join(kind: string, ssid: string, extra: var, secret: string): bool {
         const dev = root.wifiAdapter;
         if (dev === null || joinProc.running) return false;
@@ -398,9 +361,7 @@ Singleton {
         root.lastErrorSsid = "";
     }
 
-    // Saved networks are connected through Quickshell directly; failures
-    // (wrong saved password, AP gone, ...) come back as connectionFailed on
-    // the network object, listened to here for every network on the adapter.
+    // Failures of saved networks arrive as connectionFailed on the network object.
     Instantiator {
         model: root.wifiAdapter ? root.wifiAdapter.networks : null
 

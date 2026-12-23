@@ -2,8 +2,6 @@ import QtQuick
 import Quickshell.Services.UPower
 import "../.."
 
-// Same states/threshold as waybar's battery module: bat BAT0, adapter AC,
-// warning 30%, critical 15%, five-step icon ramp.
 Text {
     id: root
 

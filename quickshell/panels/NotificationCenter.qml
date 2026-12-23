@@ -4,13 +4,6 @@ import ".."
 import "../services"
 import "../ui"
 
-// History of every notification since it was last cleared, grouped by app,
-// newest first -- the part mako never had. Toasts vanish after a few
-// seconds; this is where they end up. Also the Do Not Disturb switch.
-// Hosted as the bar dropdown (click the bell) and as a SUPER+T page (o).
-//
-// Keys: ↑/↓ move, Delete remove, d toggle DND, Shift+C clear all. Esc falls
-// through to shell.qml.
 Column {
     id: root
     width: parent ? parent.width : Theme.panelW
@@ -19,9 +12,7 @@ Column {
 
     property int currentIndex: 0
 
-    // History regrouped by app: apps ordered by their newest notification,
-    // each app's entries newest first. The first entry of a group carries
-    // `header` so the delegate can draw the app name above it.
+    // The first entry of a group carries `header`, for the app name above it.
     readonly property var entries: {
         const groups = new Map();
         for (const e of Notifications.history) {
@@ -33,7 +24,6 @@ Column {
             list.forEach((e, i) => out.push(Object.assign({ header: i === 0 ? app : "" }, e)));
         return out;
     }
-    // Refreshed once a minute so "3m ago" keeps moving while open.
     property real now: Date.now()
 
     Timer {
@@ -70,8 +60,7 @@ Column {
         } else if (k === Qt.Key_D) {
             Notifications.toggleDnd();
         } else if (k === Qt.Key_C && (event.modifiers & Qt.ShiftModifier)) {
-            // Shift: one stray key while this has the keyboard grab
-            // shouldn't wipe the whole history.
+            // Needs Shift, so one stray key can't wipe the history.
             Notifications.clearHistory();
             root.currentIndex = 0;
         } else {

@@ -5,17 +5,11 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Bluetooth
 
-// Summary over Quickshell.Bluetooth for the bar module and the Bluetooth
-// panel. Replaces rofi-bluetooth's bluetoothctl scraping -- everything here
-// is a live D-Bus binding. Covers what bluetoothctl does: power, pairable,
-// discoverable, scan, pair/cancel-pair, trust, block, connect, remove,
-// set-alias, system-alias, select (multiple controllers). PIN/passkey
-// prompts during pairing go to the session's default agent (blueman-applet).
+// PIN/passkey prompts go to the session's default agent (blueman-applet).
 Singleton {
     id: root
 
-    // Which controller the panel drives -- Bluez's default unless another was
-    // picked (bluetoothctl's `select`). Falls back if that one goes away.
+    // Bluez's default unless another was picked; falls back if that one goes away.
     property string selectedPath: ""
     readonly property var adapters: Bluetooth.adapters ? Bluetooth.adapters.values : []
     readonly property var adapter: {
@@ -26,21 +20,14 @@ Singleton {
     readonly property bool powered: available && adapter.enabled
     readonly property bool discovering: available && adapter.discovering
 
-    // Every device Bluez knows, across controllers -- the bar summary.
     readonly property var devices: Bluetooth.devices ? Bluetooth.devices.values : []
-    // Just the selected controller's -- what the panel lists.
     readonly property var adapterDevices: available && adapter.devices ? adapter.devices.values : []
     readonly property var connectedDevices: devices.filter(d => d.connected)
     readonly property bool anyConnected: connectedDevices.length > 0
-    // Bar label shows one alias, same as waybar's format-connected did.
     readonly property string primaryConnectedName: anyConnected ? connectedDevices[0].name : ""
 
     function togglePower(): void {
         if (available) adapter.enabled = !adapter.enabled;
-    }
-
-    function toggleDiscovery(): void {
-        if (available) adapter.discovering = !adapter.discovering;
     }
 
     function nextAdapter(): void {
@@ -65,9 +52,7 @@ Singleton {
     }
 
     // ---- operations with feedback --------------------------------------------
-    // Quickshell's connect()/pair() are fire-and-forget: a failure just shows
-    // up as the device dropping back to idle. Watch the device after each
-    // call and turn "fell back without getting there" into an error on its row.
+    // connect()/pair() report nothing: a device that falls back to idle is the only sign of failure.
     property string pendingAddress: ""
     property string pendingOp: ""          // "connect" | "pair"
     property double pendingSince: 0
@@ -103,8 +88,7 @@ Singleton {
         dev.connect();
     }
 
-    // Pair, then trust and connect once bonded -- what you'd type in
-    // bluetoothctl anyway (pair / trust / connect).
+    // watchTimer trusts and connects it once bonded.
     function pairDevice(dev: var): void {
         if (dev.blocked) dev.blocked = false;
         track(dev, "pair");
@@ -164,7 +148,6 @@ Singleton {
     }
 
     // ---- presentation ---------------------------------------------------------
-    // Bluez's Icon property (freedesktop icon names) to an MD glyph.
     function glyph(dev: var): string {
         const icon = dev.icon || "";
         if (icon.startsWith("audio-headset") || icon.startsWith("audio-headphones")) return "󰋋";

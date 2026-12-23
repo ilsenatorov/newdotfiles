@@ -1,7 +1,5 @@
 #!/bin/bash
-# Wi-Fi share QR: prints "meta\t<iface>\t<security>\t<ssid>" then an NxN 0/1
-# matrix (one char per QR module) for the active Wi-Fi connection, or the
-# interface given as $1. Ported from omarchy's omarchy-network-qr --meta.
+# Prints "meta\t<iface>\t<security>\t<ssid>", then the QR as rows of 0/1, for $1 or the active Wi-Fi.
 
 set -euo pipefail
 
@@ -50,6 +48,7 @@ escape_wifi_qr() {
 	value=${value//;/\\;}
 	value=${value//,/\\,}
 	value=${value//:/\\:}
+	value=${value//\"/\\\"}
 	printf '%s' "$value"
 }
 
@@ -72,8 +71,7 @@ payload+=";"
 
 printf 'meta\t%s\t%s\t%s\n' "$interface" "$security" "$ssid"
 
-# ASCII uses two characters per module; collapse each pair to one 0/1 value
-# so the QML side can render a square matrix directly with native rectangles.
+# qrencode's ASCII uses two characters per module.
 ascii=$(printf '%s' "$payload" | qrencode --type ASCII --margin 4 --output -)
 while IFS= read -r line; do
 	row=

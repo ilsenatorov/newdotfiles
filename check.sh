@@ -33,8 +33,7 @@ fi
 
 say "lua syntax"
 if command -v luac >/dev/null; then
-	# hypr/colors.lua is generated (gitignored); its committed snapshot under
-	# matugen/defaults/ is checked instead, so a fresh clone lints too.
+	# hypr/colors.lua is generated, so its committed default is checked instead.
 	luac -p hypr/hyprland.lua nvim/init.lua nvim/lua/*.lua \
 		matugen/templates/*.lua matugen/defaults/hypr/colors.lua \
 		matugen/defaults/nvim/colors.lua || note_fail
@@ -45,7 +44,7 @@ fi
 say "lua lint"
 if command -v luacheck >/dev/null; then
 	# hl is Hyprland's injected global inside hyprland.lua.
-	luacheck --globals hl vim -- hypr/hyprland.lua nvim/init.lua nvim/lua/*.lua || note_fail
+	luacheck --globals hl vim set_workspace_pins -- hypr/hyprland.lua nvim/init.lua nvim/lua/*.lua || note_fail
 else
 	warn "luacheck not installed (pacman -S luacheck)"
 fi
@@ -58,19 +57,12 @@ if [ -n "$qmllint" ]; then
 	for d in /usr/lib/qt6/qml /usr/lib/qt/qml; do
 		[ -d "$d" ] && qml_include="$d" && break
 	done
-	# Run per-file: this qmllint build crashes (exit 255, no output) on some
-	# Quickshell singleton/Io files that are otherwise fine -- a tool bug, not
-	# a lint finding. A silent non-zero exit is just noted.
-	#
-	# Only Error: diagnostics fail the check. Warnings (mostly [unqualified]
-	# access, plus Quickshell types qmllint cannot resolve) are counted and
-	# shown in full only with QMLLINT_VERBOSE=1 -- there are ~200 of them,
-	# predating the point where CI first actually ran qmllint.
+	# Per file, and only on "Error:" lines: qmllint crashes silently on some Quickshell singletons.
 	qml_warnings=0
 	while IFS= read -r -d '' f; do
 		out=$("$qmllint" ${qml_include:+-I "$qml_include"} "$f" 2>&1)
 		rc=$?
-		if printf '%s\n' "$out" | grep -q '^Error:'; then
+		if grep -q '^Error:' <<<"$out"; then
 			echo "$out"
 			note_fail
 		elif [ -n "$out" ]; then

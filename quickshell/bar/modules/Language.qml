@@ -4,16 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import "../.."
 
-// Active keyboard layout, same job as waybar's hyprland/language module
-// (shortName is the {short} abbreviation).
-//
-// Hyprland's activelayout socket2 event only fires when the layout *changes*,
-// so the current layout is read once at startup from `hyprctl -j devices`;
-// after that the activelayout listener below keeps it current. No polling --
-// which is also why there is no Caps Lock indicator: Hyprland emits no event
-// for key states, and a 1s `hyprctl` poll for it was not worth the spawns.
-// The us/ru layouts (and graphite on the TOTEM and ErgoDox) come from hypr/hyprland.lua, unchanged
-// here -- this only displays what Hyprland reports.
+// activelayout only fires on a change, so the startup layout is read once from hyprctl.
 Text {
     id: root
 
@@ -26,8 +17,7 @@ Text {
     font.pixelSize: Theme.fsBar
     color: Theme.blueGray
 
-    // "English (US)" -> "us", "Russian" -> "ru", "English (Graphite)" -> "gr"
-    // -- best-effort two-letter code.
+    // "English (US)" -> "us", "English (Graphite)" -> "gr"
     function shortName(name: string): string {
         const m = /\(([^)]+)\)/.exec(name);
         return (m ? m[1] : name).slice(0, 2).toLowerCase();
@@ -51,16 +41,12 @@ Text {
     function sample(d: var): void {
         const keyboards = d && d.keyboards ? d.keyboards : [];
         if (keyboards.length === 0) return;
-        // The keyboard marked `main` is the primary one feeding the bar's
-        // input; fall back to the first entry if none is marked (older
-        // Hyprland or exotic setups).
+        // `main` is the keyboard last typed on; none is marked on some setups.
         const kb = keyboards.filter(k => k.main === true)[0] ?? keyboards[0];
         if (kb.active_keymap) root.layout = kb.active_keymap;
     }
 
-    // Left click: next layout, right click: previous. switchxkblayout is a
-    // plain hyprctl request, not a dispatcher, so the Lua config doesn't
-    // mangle it; the activelayout event below updates the label.
+    // A plain hyprctl request, not a dispatcher, so the Lua config doesn't mangle it.
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton

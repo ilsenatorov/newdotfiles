@@ -3,13 +3,7 @@ import Quickshell.Hyprland
 import ".."
 import "../services"
 
-// The volume / mic / brightness / keyboard-layout pill. The hardware keys
-// still run pactl/brightnessctl themselves (or the brightness IPC); this only
-// watches the result, so it shows for changes from any source -- the bar's
-// scroll wheel, the Audio panel, another app.
-//
-// shell.qml hosts it in a click-through bottom-centre window and binds that
-// window's Reveal to `shown`.
+// Watches the result rather than the keys, so it shows for changes from any source.
 Item {
     id: root
 
@@ -23,8 +17,7 @@ Item {
     property bool showBar: true
     property color hue: Colors.accent
 
-    // Pipewire fills in volume/mute a beat after load (and again on every
-    // hot reload); without this the OSD would flash on each one.
+    // Pipewire fills in volume/mute a beat after every load; without this the OSD would flash.
     property bool armed: false
     Timer {
         running: true

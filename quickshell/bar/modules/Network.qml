@@ -2,9 +2,6 @@ import QtQuick
 import "../.."
 import "../../services"
 
-// Link glyph: ethernet plug when wired, signal bars on wifi; names are in the panel. Replaces waybar's network#wired
-// and network#wireless modules with a single module over the Net service.
-// Click opens the Network panel.
 Text {
     id: root
 

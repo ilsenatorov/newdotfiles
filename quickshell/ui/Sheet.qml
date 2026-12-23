@@ -1,13 +1,6 @@
 import QtQuick
 import ".."
 
-// A bar panel's content (Network, Bluetooth, Audio, Share Wi-Fi) hosted as a
-// page of the SUPER+T hub instead of hanging from the bar. Same card width
-// and body column as ui/Panel.qml, so the content lays out exactly as it
-// does in its droplet -- only the frame and the header differ.
-//
-// The header is a breadcrumb back to the hub. Esc is not handled here: the
-// content lets it fall through to shell.qml, which steps back one page.
 Item {
     id: root
 
@@ -20,7 +13,6 @@ Item {
 
     signal closeRequested
 
-    // Same click-away contract as the other menus (see ui/Picker.qml).
     MouseArea {
         anchors.fill: parent
         onClicked: root.closeRequested()

@@ -5,13 +5,6 @@ import ".."
 import "../services"
 import "../ui"
 
-// Now playing: cover, track, scrubber, transport, the player's own volume and
-// synced lyrics (services/Lyrics.qml, fetched only while this is open).
-// Hosted both as the bar dropdown (click the media pill) and as a SUPER+T
-// page (s), like AudioPanel.
-//
-// Keys: Space play/pause, ←/→ seek 5s, ↑/↓ app volume, n/p next/previous,
-// Tab switch player. Esc falls through to shell.qml.
 Column {
     id: root
     width: parent ? parent.width : Theme.panelW
@@ -316,8 +309,6 @@ Column {
             font.pixelSize: Theme.fsLabel
         }
 
-        // Synced: the previous, current and next line, current highlighted.
-        // Unsynced: the first few lines, all dim -- better than nothing.
         Repeater {
             model: {
                 if (Lyrics.state !== "ok") return [];

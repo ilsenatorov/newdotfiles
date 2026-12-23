@@ -2,19 +2,7 @@
 # Interactive per-machine settings, written to ~/.config/dotfiles/local.conf.
 #
 #   ./configure.sh    (or: make configure)
-#
-# Pickers for display scaling, keyboard layouts, bar modules and services.
-# Only the keys you change are rewritten, in place: comments, ordering and
-# every other hand edit in local.conf survive, and the file is backed up to
-# local.conf.bak-<timestamp> before the first write. install.sh runs this on a
-# first install and with --reconfigure; rerun it any time afterwards.
-#
-# Who reads what: quickshell/Local.qml watches local.conf and applies UI_SCALE,
-# BAR_* and SVC_* live. hypr/hyprland.lua reads KB_LAYOUT and AUTOSTART_*
-# (picked up on save via `hyprctl reload`; AUTOSTART_* only at the next login).
-# Per-monitor scale is not a local.conf key: it is applied live and stored by
-# hypr/scripts/monitor-layout.py with the rest of the remembered display layout
-# for the displays connected right now.
+# Monitor scale isn't a local.conf key: monitor-layout.py stores it with the display layout.
 set -euo pipefail
 
 CONF="${HOME}/.config/dotfiles/local.conf"
@@ -44,8 +32,7 @@ get() {
 		printf '%s' "${NEW[$1]}"
 		return
 	fi
-	# A key that is present but empty stays empty (BAR_CENTER= hides that
-	# pill); only an absent key falls back to $2. The "=" prefix tells them apart.
+	# Present but empty is a value (it hides a pill); "=" marks a key that exists.
 	local v
 	v=$(awk -v k="$1" '
 		{ line = $0; sub(/^[ \t]+/, "", line) }
@@ -66,7 +53,11 @@ save_monitors() {
 		return 0
 	fi
 	sleep 0.1
-	python3 "${DOTS}/hypr/scripts/monitor-layout.py" --remember && echo "applied monitor scale"
+	if python3 "${DOTS}/hypr/scripts/monitor-layout.py" --remember; then
+		echo "applied monitor scale"
+	else
+		gum log --level error "monitor scale applied, but not remembered for the next login"
+	fi
 }
 
 # Write every pending key: replace KEY=... in place, or append if absent.
@@ -90,21 +81,17 @@ save() {
 }
 
 # ---------------------------------------------------------------- helpers ----
-# $1 = comma list. Print one item per line.
 lines() { tr ',' '\n' <<<"$1" | sed '/^$/d'; }
 # stdin lines -> comma list
 commas() { paste -sd, -; }
 
-# Options for a multi-pick: the current picks ($1, comma list) first, in their
-# order, then the rest (stdin). gum prints picks in option order, so the
-# current order survives and new picks land at the end.
+# Current picks first, in their order: gum prints picks in option order.
 current_first() { (
 	lines "$1"
 	cat
 ) | awk '!seen[$0]++'; }
 
-# Run a gum picker; a cancelled one (Esc / Ctrl-C) prints nothing and fails,
-# so callers can `|| return` and keep the current value.
+# A cancelled picker prints nothing and fails, so callers can `|| return`.
 pick() { gum choose --header.foreground=6 "$@"; }
 
 # ---------------------------------------------------------------- display ----
@@ -153,10 +140,7 @@ keyboard() {
 		first=$(lines "$picked" | pick --selected="$first" \
 			--header "First layout -- the default on login") || first="${picked%%,*}"
 	fi
-	picked=$( (
-		echo "$first"
-		lines "$picked" | grep -vxF -- "$first"
-	) | commas)
+	picked=$(lines "$picked" | current_first "$first" | commas)
 	[ "$picked" = "$cur" ] || set_ KB_LAYOUT "$picked"
 }
 

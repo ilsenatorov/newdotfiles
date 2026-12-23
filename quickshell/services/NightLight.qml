@@ -4,15 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// On/off + colour temperature for hyprsunset, which hypr/hyprland.lua starts
-// at 3000K. This talks to hyprsunset's own IPC (`hyprctl hyprsunset ...`) --
-// a plain request, not a dispatch string, so the Lua config's dispatch quirk
-// doesn't apply. The last setting is kept in ~/.local/state and reapplied
-// whenever the shell starts, so a reboot lands on what you picked rather than
-// the autostart's 3000K.
-//
-// `available` is false when hyprsunset isn't answering (the wlsunset fallback
-// in the autostart has no IPC); the Quick page hides the controls then.
+// `hyprctl hyprsunset` is a plain request, not a dispatch string, so the Lua config doesn't break it.
 Singleton {
     id: root
 
@@ -39,8 +31,7 @@ Singleton {
     }
     function nudge(dk: int): void { root.setTemperature(root.temperature + dk); }
 
-    // Debounced so dragging the slider sends a handful of requests, not one
-    // per pixel; also the single place state is written back to disk.
+    // One request per pause, not one per pixel dragged.
     Timer {
         id: applyTimer
         interval: 120
@@ -48,17 +39,11 @@ Singleton {
             Quickshell.execDetached(root.enabled
                 ? ["hyprctl", "hyprsunset", "temperature", String(root.temperature)]
                 : ["hyprctl", "hyprsunset", "identity"]);
-            writer.command = ["sh", "-c", 'mkdir -p "$(dirname "$2")" && printf "%s" "$1" > "$2"', "write",
-                JSON.stringify({ enabled: root.enabled, temperature: root.temperature }), root.path];
-            writer.running = true;
+            file.setText(JSON.stringify({ enabled: root.enabled, temperature: root.temperature }));
         }
     }
 
-    Process { id: writer }
-
-    // Is hyprsunset there to talk to? It prints the current temperature.
-    // hyprsunset and the shell start together, so an early probe can beat
-    // it: retry for ~10s before settling on "not available".
+    // hyprsunset starts alongside the shell, so an early probe can beat it: retry for ~10 s.
     property int probeTries: 0
     Process {
         id: probe

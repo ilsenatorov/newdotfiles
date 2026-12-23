@@ -4,19 +4,6 @@ import ".."
 import "../services"
 import "../ui"
 
-// SUPER+T, d. The search half of the SUPER+T menu: apps, every hub page,
-// toggles that flip in place, recording, power, plus two prefix modes --
-// `=` is a calculator, `?` searches the keybind list.
-//
-// Apps come from Quickshell's own XDG index (DesktopEntries), as before; the
-// rest is a fixed catalogue below. Everything accepted here is counted in
-// LauncherUsage (apps by desktop id, the rest as "palette:<id>"), so the
-// things you actually use float up -- for an empty query, and as the
-// tie-breaker when typing.
-//
-// Esc layering is Picker's: clears a typed query, then falls through to
-// shell.qml (back to the hub, or close). A page opened from here returns to
-// this search with the query and cursor restored (shell.paletteQuery).
 Picker {
     id: root
 
@@ -31,7 +18,6 @@ Picker {
     Component.onCompleted: KeybindList.refresh()
 
     // ---- catalogue ----------------------------------------------------------
-    // `words` are extra search terms that don't belong in the visible label.
 
     readonly property var pages: [
         { id: "network", label: "Network", glyph: "󰖩", words: "wifi wi-fi internet ethernet" },
@@ -83,9 +69,7 @@ Picker {
     }
     onQueryEdited: root.armed = ""
 
-    // Flipping a toggle or arming a power row rebuilds `items` (their
-    // sublabels change); put the cursor back where it was in case the list
-    // view reset it.
+    // Rebuilding `items` can reset the list's cursor; put it back.
     function keepCursor(fn: var): void {
         const i = root.currentIndex;
         fn();
@@ -133,10 +117,7 @@ Picker {
         return k.type === "app" ? k.id : "palette:" + k.id;
     }
 
-    // Groups for an empty query: apps first (this is the app launcher).
-    // Once typing, an equally good match prefers the shell's own pages and
-    // toggles -- "net" means the Network page, not some leftover
-    // NetworkManager .desktop file.
+    // While typing, equal matches prefer the shell's own pages: "net" means the Network page.
     readonly property var typeOrder: ({ app: 0, page: 1, toggle: 2, action: 3, power: 4 })
     readonly property var typedOrder: ({ page: 0, toggle: 1, action: 2, app: 3, power: 4 })
 
@@ -166,8 +147,6 @@ Picker {
             scored.push({ it: it, s: s, n: LauncherUsage.countFor(id), last: LauncherUsage.lastFor(id), i: i });
         }
         scored.sort((a, b) => {
-            // Anything used at all beats anything never used for an empty
-            // query; while typing, match quality comes first.
             if (q === "" && (a.n > 0) !== (b.n > 0)) return a.n > 0 ? -1 : 1;
             if (a.s !== b.s) return b.s - a.s;
             if (a.n !== b.n) return b.n - a.n;
@@ -180,12 +159,7 @@ Picker {
         return scored.map(x => x.it);
     }
 
-    // `=2^10*3` -> 3072. Only digits, operators and parentheses get through
-    // the check, so the evaluation can't reach anything but arithmetic.
-    // "^" -> "**", and a unary minus becomes "(0-1)*": JS rejects "-2**2"
-    // outright, and this keeps maths precedence (-2^2 = -4, 2^-1 = 0.5).
-    // ponytail: a negative exponent inside a chain (2^-3^2) still evaluates
-    // left-heavy; a real tokenizer if that ever matters.
+    // ponytail: a negative exponent inside a chain (2^-3^2) is wrong; write a real parser if it matters.
     function jsExpr(e: string): string {
         return e.replace(/(^|[+\-*/%^(])\s*-/g, "$1(0-1)*").replace(/\^/g, "**");
     }
@@ -214,9 +188,7 @@ Picker {
         switch (k.type) {
         case "app":
             LauncherUsage.record(k.id);
-            // execute() re-parses the entry's own Exec field codes (%U, %f,
-            // terminal handling) -- why the DesktopEntry is handed back
-            // rather than a command string to re-implement.
+            // execute() handles the entry's Exec field codes and terminal flag.
             k.entry.execute();
             root.closeRequested();
             break;
@@ -233,8 +205,7 @@ Picker {
             if (k.id === "recstop") {
                 Recorder.stop();
             } else {
-                // Let the menu's close motion clear the screen before slurp
-                // (or the first recorded frame) sees it.
+                // Wait for the menu to clear the screen, or it ends up in the recording.
                 Recorder.startDelayed(k.id === "recscreen" ? "screen" : "region", Theme.durFast + 120);
             }
             root.closeRequested();

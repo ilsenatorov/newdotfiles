@@ -2,10 +2,6 @@ import QtQuick
 import "../.."
 import "../../services"
 
-// Ported from waybar's pulseaudio module. Scroll to nudge volume (was
-// scroll-step: 2 there); click opens the Audio panel instead of launching
-// pavucontrol; middle-click cycles to the next output device without
-// opening anything (waybar had no equivalent -- that was a pavucontrol trip).
 Text {
     id: root
 

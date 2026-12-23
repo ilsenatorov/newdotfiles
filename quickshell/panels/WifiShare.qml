@@ -3,12 +3,6 @@ import Quickshell.Io
 import ".."
 import "../services"
 
-// Full connection info for the active Wi-Fi network, plus a scannable share
-// QR (SSID + password) -- the omarchy-style "network detail" card. Reached
-// from Network.qml's share icon (or 'S') while connected to Wi-Fi.
-// qrencode does the actual encoding; network-qr.sh (ported from omarchy's
-// omarchy-network-qr) collapses its ASCII output into a 0/1 matrix this
-// renders as native Rectangles -- crisp at any size, no image decode.
 Column {
     id: root
     width: parent ? parent.width : Theme.panelW

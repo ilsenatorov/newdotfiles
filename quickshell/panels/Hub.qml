@@ -4,35 +4,21 @@ import ".."
 import "../services"
 import "../ui"
 
-// SUPER+T. One menu for everything that used to have its own SUPER+<letter>
-// before the top row went to workspaces (see hypr/hyprland.lua): a grid of
-// tiles, each with a live one-line status, your most-used apps under it, and
-// a search (d) over apps, pages, toggles and power (panels/Launcher.qml).
-// Pages open in the same window (shell.qml's menuWin) and Esc steps back
-// here, so it reads as one menu rather than a launcher for other popups.
-//
-// Keys: the tile's letter opens it directly; d searches; 1-9, 0 launch the
-// apps grid; arrows/hjkl move, ↵/Space open. The letters avoid h/j/k/l so
-// navigation and mnemonics never collide.
 Item {
     id: root
 
     signal selected(string key)
     signal closeRequested
 
-    // Where the card's top edge sits in the window -- the search pins its
-    // input there, so `d` reads as the pill turning into the search box.
+    // The search pins its input here, so `d` reads as the pill turning into the search box.
     readonly property real cardTop: card.y
 
     readonly property int cols: 3
     readonly property int tileW: Math.round(148 * Theme.s)
     readonly property int tileH: Math.round(92 * Theme.s)
     readonly property int gap: Math.round(8 * Theme.s)
-    // shell.qml hands back the tile a page was opened from, so Esc out of
-    // a page lands the cursor where it left.
     property int currentIndex: homeIndex
-    // Where the cursor starts on a fresh open: the grid's middle tile
-    // (upper-middle when the row count is even).
+    // The grid's middle tile.
     readonly property int homeIndex: Math.floor((Math.ceil(items.length / cols) - 1) / 2) * cols + Math.floor(cols / 2)
     readonly property int appCols: 5
     readonly property int appMax: 10
@@ -52,8 +38,7 @@ Item {
         { key: "power",     label: "Power",     glyph: "󰐥", hint: "p" }
     ]
 
-    // Looked up per tile rather than stored in `items`: a binding inside
-    // that array would rebuild every delegate whenever the volume moved.
+    // Not stored in `items`: a binding there would rebuild every delegate when the volume moves.
     function hueFor(key: string): color {
         switch (key) {
         case "network": return Colors.purple;
@@ -77,8 +62,7 @@ Item {
         return HubStatus.statusFor(key);
     }
 
-    // The ten apps launched most from the search, most-used first. Hub pages
-    // and toggles are counted too ("palette:..." ids) but aren't apps.
+    // "palette:..." ids are hub pages and toggles, not apps.
     readonly property var recent: {
         const apps = DesktopEntries.applications ? DesktopEntries.applications.values : [];
         const byId = {};
@@ -143,7 +127,7 @@ Item {
     }
 
     focus: true
-    // Same Loader focus race ui/Picker.qml works around.
+    // `focus: true` alone loses the race with the Loader.
     Component.onCompleted: root.forceActiveFocus()
 
     // True for the opening moment only, so the tile cascade plays once.
@@ -255,8 +239,6 @@ Item {
                         Behavior on color { ColorAnimation { duration: Theme.durHover } }
                         Behavior on border.color { ColorAnimation { duration: Theme.durHover } }
 
-                        // Cascade in behind ui/Reveal.qml's pop, like the
-                        // rows in ui/Picker.qml.
                         transform: Translate { id: shift }
                         Component.onCompleted: if (root.intro) tileIn.start()
 
@@ -361,8 +343,6 @@ Item {
                 }
             }
 
-            // Most-used apps, 1-9 then 0, two rows of five. Hidden until
-            // something has been launched from the search at least once.
             Grid {
                 visible: root.recent.length > 0
                 columns: root.appCols
@@ -384,8 +364,7 @@ Item {
                         border.width: 1
                         border.color: Theme.divider
 
-                        // Apps whose .desktop names an icon this theme
-                        // lacks get a generic glyph instead of a hole.
+                        // For apps whose icon this theme lacks.
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.top: parent.top

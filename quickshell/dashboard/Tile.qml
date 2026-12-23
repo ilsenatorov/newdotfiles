@@ -1,10 +1,6 @@
 import QtQuick
 import ".."
 
-// One cell of the dashboard grid: a faint surface, a glyph + title header,
-// an optional caption at the header's right, and a content slot below. Owns
-// the fade-and-rise entrance so the grid assembles tile by tile (staggered
-// via `index`, its row), the motion StatBar/Stat used to do per row.
 Item {
     id: root
 

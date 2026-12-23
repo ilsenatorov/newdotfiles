@@ -1,8 +1,6 @@
 import QtQuick
 import ".."
 
-// Text input for the panel forms and filters: placeholder, optional secret
-// with a show/hide eye, Tab / Shift+Tab to the neighbouring fields.
 Rectangle {
     id: field
 
@@ -10,7 +8,6 @@ Rectangle {
     property string placeholder: ""
     property bool secret: false
     property bool revealed: false
-    // Tab / Shift+Tab targets -- the neighbouring fields in the form.
     property Item next: null
     property Item prev: null
     signal accepted

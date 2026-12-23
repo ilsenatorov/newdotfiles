@@ -4,30 +4,20 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Backlight level for the OSD, driven through brightnessctl. The brightness
-// keys call `qs ipc call brightness up|down` (hypr/hyprland.lua) rather than
-// brightnessctl directly: sysfs sends no inotify event when the backlight
-// changes, so the only way to learn the new level without polling is to be
-// the one who changed it -- `-m` prints it back in the same call.
-//
-// `-c backlight` everywhere: without it brightnessctl falls back to the first
-// LED it finds on a desktop with no panel, and "brightness up" would toggle
-// Scroll Lock instead.
+// sysfs sends no event on a backlight change, so the shell makes the change; -c backlight avoids picking an LED.
 Singleton {
     id: root
 
     property bool available: false
     property real percent: 0
 
-    // Emitted only for a change made through up()/down(), so the OSD never
-    // pops for the startup probe.
+    // Only for up()/down(), so the OSD doesn't pop for the startup probe.
     signal changed
 
     function up(): void { root.run("5%+"); }
     function down(): void { root.run("5%-"); }
 
-    // A held key repeats faster than brightnessctl returns; a step that
-    // lands mid-run is queued (latest wins) instead of silently dropped.
+    // A held key repeats faster than brightnessctl returns; the latest step is queued, not dropped.
     property string pendingStep: ""
 
     function run(step: string): void {
