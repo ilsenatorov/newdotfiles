@@ -1,8 +1,8 @@
 import QtQuick
 import Quickshell
-import Quickshell.Services.UPower
 import ".."
 import "../ui"
+import "../bar/modules"
 import "../services"
 
 Item {
@@ -192,18 +192,12 @@ Item {
                 }
             }
 
-            Text {
-                id: battery
-                readonly property var dev: UPower.displayDevice
-                readonly property bool charging: visible && (dev.state === UPowerDeviceState.Charging
-                    || dev.state === UPowerDeviceState.FullyCharged)
-                visible: dev !== null && dev.isLaptopBattery
+            Battery {
+                visible: shown
                 anchors.right: weatherNow.visible ? weatherNow.left : parent.right
-                anchors.rightMargin: Math.round(24 * root.sc)
+                anchors.rightMargin: weatherNow.visible ? Math.round(24 * root.sc) : 0
                 anchors.verticalCenter: parent.verticalCenter
-                text: visible ? (charging ? " " : " ") + Math.round(dev.percentage * 100) + "%" : ""
-                color: !visible || charging ? Theme.fg : Theme.level(1 - dev.percentage, 0.7, 0.85, Theme.fg)
-                font.family: Theme.font
+                color: charging || full ? Colors.green : Theme.level(1 - pct / 100, 0.7, 0.85, Theme.fg)
                 font.pixelSize: Theme.fsLabel
             }
 
@@ -231,12 +225,30 @@ Item {
             }
         }
 
+        Text {
+            id: versions
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: Math.round(18 * root.sc)
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+            textFormat: Text.StyledText
+            text: Object.entries(SysMon.versions).map(([k, v]) => k + " <font color='"
+                + (k === "updates" && Number(v) > 0 ? Theme.yellow : Theme.fg) + "'>" + v + "</font>").join("  ·  ")
+            color: Theme.dim
+            font.family: Theme.font
+            font.pixelSize: Math.round(13 * root.sc)
+        }
+
         Column {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: header.bottom
             anchors.topMargin: root.gap
-            anchors.bottom: parent.bottom
+            anchors.bottom: versions.top
+            anchors.bottomMargin: Math.round(8 * root.sc)
             spacing: root.gap
 
             // ---- homeserver, sync, tailnet --------------------------------
@@ -467,7 +479,9 @@ Item {
                     width: content.span(2); height: parent.height
                     index: 2; shown: root.ready
                     icon: ""; title: "Network"
-                    caption: SysMon.netIface
+                    caption: SysMon.netIface + (SysMon.prevRx < 0 ? "" : " since boot   "
+                        + "<font color='" + root.cDown + "'>▼ " + SysMon.fmtBytes(SysMon.prevRx) + "</font>   "
+                        + "<font color='" + root.cUp + "'>▲ " + SysMon.fmtBytes(SysMon.prevTx) + "</font>")
                     captionColor: Theme.dim
 
                     Row {

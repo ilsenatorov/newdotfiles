@@ -59,6 +59,9 @@ Singleton {
     onFastChanged: if (fast) poll.triggered()
 
     property bool procsActive: false
+    onProcsActiveChanged: if (procsActive) versionsProc.running = true
+    // From scripts/versions.sh, in its order: { kernel, hyprland, ..., updates }.
+    property var versions: ({})
     // [{pid, name, detail, cpu (% of one core), rss (bytes)}]
     property var topByCpu: []
     property var topByMem: []
@@ -157,6 +160,17 @@ Singleton {
                 } catch (e) {
                     console.warn("topprocs: bad line", line);
                 }
+            }
+        }
+    }
+
+    Process {
+        id: versionsProc
+        command: [Qt.resolvedUrl("../scripts/versions.sh").toString().replace("file://", "")]
+        stdout: SplitParser {
+            onRead: line => {
+                const [key, value] = line.split(" ");
+                root.versions = Object.assign({}, root.versions, { [key]: value });
             }
         }
     }
