@@ -38,9 +38,17 @@ Text {
 
     Component.onCompleted: devicesProc.running = true
 
+    // Unplugging a graphite keyboard sends no event.
+    Timer {
+        interval: 5000
+        repeat: true
+        running: /graphite/i.test(root.layout)
+        onTriggered: devicesProc.running = true
+    }
+
     function sample(d: var): void {
         const keyboards = d && d.keyboards ? d.keyboards : [];
-        if (keyboards.length === 0) return;
+        if (keyboards.length === 0 || keyboards.some(k => k.active_keymap === root.layout)) return;
         // `main` is the keyboard last typed on; none is marked on some setups.
         const kb = keyboards.filter(k => k.main === true)[0] ?? keyboards[0];
         if (kb.active_keymap) root.layout = kb.active_keymap;

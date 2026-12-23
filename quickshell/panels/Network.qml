@@ -287,21 +287,27 @@ Column {
     }
 
     // ---- keys ----------------------------------------------------------------
+    // Shortcuts, because a focused TextInput types Alt+letter instead of passing it up.
+    Shortcut {
+        sequence: "Alt+V"
+        enabled: root.formOpen
+        onActivated: secretField.revealed = !secretField.revealed
+    }
+    Shortcut {
+        sequence: "Alt+M"
+        enabled: root.formOpen && root.formKind === "eap"
+        onActivated: root.eapMethod = root.eapMethod === "peap" ? "ttls" : "peap"
+    }
+
     // Keys a focused TextInput doesn't consume propagate up to here.
     Keys.onPressed: event => {
         const k = event.key;
         const mods = event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier);
-        const alt = event.modifiers & Qt.AltModifier;
         const ctrl = event.modifiers & Qt.ControlModifier;
         const done = () => { event.accepted = true; };
 
         if (root.formOpen) {
             if (k === Qt.Key_Escape) { root.closeForm(); done(); }
-            else if (alt && k === Qt.Key_V) { secretField.revealed = !secretField.revealed; done(); }
-            else if (alt && k === Qt.Key_M && root.formKind === "eap") {
-                root.eapMethod = root.eapMethod === "peap" ? "ttls" : "peap";
-                done();
-            }
             return;
         }
 
