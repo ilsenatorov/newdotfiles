@@ -33,13 +33,13 @@ Layout: `index.md` · `experiments/ decisions/ ideas/ sources/ topics/ projects/
    ![[<note-slug>-<what>.png|600]]
    *What it shows. Source: `<project>:path`. measured|simulated|paper. YYYY-MM-DD.*
    ```
-   Then open the copied image and confirm it shows what the caption says. Skip third-party scans, student names/faces, stale renders.
+   Then open the copied image and confirm it shows what the caption says. Third-party art is allowed if captioned as such with its source; skip student names/faces and stale renders.
 5. Append one line to today's `daily/` note (`- [project] ... [[note]]`); update the project hub; update `index.md` if a status changed.
 
 Syntax help (embeds, callouts, Mermaid, properties): `obsidian:obsidian-markdown`.
 
 ## End-of-session sync
-Goal: nothing from this session lives only in the chat. Run it before closing Claude Code (`/finish`).
+Goal: nothing from this session lives only in the chat. Run it before closing Claude Code.
 1. Collect: scan the conversation, and the project repo's `git log --since=<session start>` plus `git status` (read-only), for results, decisions, ideas, failed attempts and open questions.
 2. For each item: a note (reuse one if it exists; see "Log a result / decision / idea") and a line in today's `daily/` note. Add a figure where it explains something better than words. Update the project hub and `index.md` if a status changed.
 3. Correct any older note this session's results contradict, and say so in the daily log.
