@@ -68,7 +68,8 @@
     "obsidian@obsidian-skills": true,
     "data@synced": false,
     "design@synced": false,
-    "productivity@synced": false
+    "productivity@synced": false,
+    "scholar-kit@scholar-kit": true
   },
   "extraKnownMarketplaces": {
     "ponytail": {
@@ -81,6 +82,12 @@
       "source": {
         "source": "github",
         "repo": "obsidianmd/obsidian-skills"
+      }
+    },
+    "scholar-kit": {
+      "source": {
+        "source": "github",
+        "repo": "yy/scholar-kit"
       }
     }
   },
