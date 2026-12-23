@@ -10,8 +10,9 @@
 #   sync-setup.sh --pause | --resume                pause / resume syncing with the hub
 #   sync-setup.sh --wait [secs]                     rescan, then wait until synced (default 120 s)
 #
-# `syncthing device-id` prints a machine's id. Machine-only ignore patterns go in
-# <folder>/.stignore-local. Undo: systemctl --user disable --now syncthing sync-check.timer
+# `syncthing device-id` prints a machine's id. Ignore patterns go in <folder>/.stignore-shared
+# (every machine) or <folder>/.stignore-local (this one).
+# Undo: systemctl --user disable --now syncthing sync-check.timer
 set -euo pipefail
 export LC_ALL=C # the same ignore lists on every machine, whatever the locale
 
@@ -67,6 +68,7 @@ ignores() {
 		echo '// Written by sync-setup.sh. Machine-only patterns go in .stignore-local.'
 		echo '#include .stignore-big'
 		echo '#include .stignore-local'
+		echo '!/.stignore-shared'
 		echo '.stignore-*'
 		for d in "${skip_dirs[@]}"; do echo "(?d)$d"; done
 		printf '%s\n' "${local_only[@]}"
@@ -79,6 +81,8 @@ ignores() {
 		echo '(?d).obsidian/workspace*.json'
 		echo '(?d)**/.obsidian/workspace*.json'
 		echo '(?d)/kb/.trash'
+		# Not touched into existence like -local: an empty new file could overwrite the synced one.
+		if [ -e "$path/.stignore-shared" ]; then echo '#include .stignore-shared'; fi
 	} >"$tmp"
 	update "$tmp" "$path/.stignore"
 }

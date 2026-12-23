@@ -92,7 +92,8 @@ Syncthing over Tailscale, with the homeserver as the hub. Run it on both sides;
 file over 100 MB that git doesn't track stay on the machine that made them, so those
 files are not copied anywhere. The size rule runs every 15 minutes, so a new big file of
 another type can sync first: put it in `nosync`. Add your own patterns to
-`<folder>/.stignore-local`. After a `git pull`, new rules apply within 15 minutes.
+`<folder>/.stignore-shared`, which syncs to every machine, or `<folder>/.stignore-local`
+for this machine only. After a `git pull`, new rules apply within 15 minutes.
 
 `.git` syncs too, so use one machine at a time. Changes reach the homeserver seconds
 after you save. The bar's house icon is dim when everything is copied, yellow with a
