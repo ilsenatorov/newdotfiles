@@ -36,7 +36,7 @@ checkpoint is newer than the last logged step you expect to keep.
 
 ## 3. Move the files
 
-- Not synced: files over 100 MB, `.venv`, `venv`, `node_modules`, `wandb`, anything outside the
+- Not synced: files over 100 MB, model files (`*.pt`, `*.pth`, `*.ckpt`, `*.safetensors`), `nosync` folders, `.venv`, `venv`, `node_modules`, `wandb`, anything outside the
   synced folders. Copy the ones the job needs to the same paths:
   `cd ~ && rsync -aR --info=progress2 ./Projects/x/ckpt.pt $H:`
   Don't copy venvs; rebuild them there (`uv sync`).

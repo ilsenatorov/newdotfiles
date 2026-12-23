@@ -3,7 +3,7 @@
 # always-on homeserver as the hub. Clients only ever link to the hub.
 #
 #   sync-setup.sh <peer-name> <peer-id> <peer-ip>   link a peer, share the folders; safe to re-run
-#   sync-setup.sh --check                           refresh big-file ignores, count conflict files,
+#   sync-setup.sh --check                           refresh ignores, count conflict files,
 #                                                   move stuck deleted-elsewhere folders to ~/sync-orphans
 #   sync-setup.sh --status                          synced | syncing N | unsent N (receive-only folder) | paused | offline | off (exit 0 = safe to power off)
 #   sync-setup.sh --info                            JSON: per-folder items/bytes still to send and receive
@@ -17,11 +17,14 @@ export LC_ALL=C # the same ignore lists on every machine, whatever the locale
 
 big_mb=100 # files over this stay on the machine that made them, unless git tracks them
 # ponytail: inspected by the find below, not by Syncthing, which can't filter by size.
-# A new big file can sync if it lands within the watcher's delay of a --check run.
+# A new big file can sync before the next --check run (every 15 min) lists it.
 
 # Regenerated per machine, and each machine's copies wouldn't work on the others.
 skip_dirs=(.venv venv node_modules __pycache__ .next .ruff_cache .mypy_cache .pytest_cache
 	.snakemake .zmk .qmk wandb .wrangler)
+# Stay on the machine that made them, whatever their size. No (?d): Syncthing must never delete them.
+# The first match wins, so exceptions that git tracks come first.
+local_only=('!tests/snapshots/*.pt' '*.pt' '*.pth' '*.ckpt' '*.safetensors' nosync)
 # SYNC_FOLDERS: "id:path id:path", to try this on a scratch folder first.
 read -ra folders <<<"${SYNC_FOLDERS:-projects:$HOME/Projects documents:$HOME/Documents pictures:$HOME/Pictures videos:$HOME/Videos claude-projects:$HOME/.claude/projects}"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/sync-check"
@@ -53,12 +56,40 @@ orphans() {
 	done
 }
 
+# Only on change: Syncthing rescans the folder when its ignores change.
+update() { if cmp -s "$1" "$2"; then rm -f "$1"; else mv "$1" "$2"; fi; }
+
+ignores() {
+	local path=$1 d tmp
+	tmp=$(mktemp)
+	touch "$path/.stignore-local"
+	{
+		echo '// Written by sync-setup.sh. Machine-only patterns go in .stignore-local.'
+		echo '#include .stignore-big'
+		echo '#include .stignore-local'
+		echo '.stignore-*'
+		for d in "${skip_dirs[@]}"; do echo "(?d)$d"; done
+		printf '%s\n' "${local_only[@]}"
+		# Git's short-lived locks. Not plain *.lock: uv.lock and friends must sync.
+		echo '(?d).git/*.lock'
+		echo '(?d).git/**/*.lock'
+		echo '(?d)**/.git/*.lock'
+		echo '(?d)**/.git/**/*.lock'
+		# Obsidian per-device UI state (would conflict between devices); kb vault's trash.
+		echo '(?d).obsidian/workspace*.json'
+		echo '(?d)**/.obsidian/workspace*.json'
+		echo '(?d)/kb/.trash'
+	} >"$tmp"
+	update "$tmp" "$path/.stignore"
+}
+
 check() {
 	local entry path file rel top tmp conflicts=0
 	orphans # first, so the moved big files drop out of .stignore-big below
 	for entry in "${folders[@]}"; do
 		path=${entry#*:}
 		[ -d "$path" ] || continue
+		ignores "$path"
 		tmp=$(mktemp)
 		while IFS= read -r -d '' file; do
 			# Skipping a file git tracks would show it as deleted on the other machines.
@@ -68,8 +99,7 @@ check() {
 			printf '%s\n' "$rel" | sed -E 's/[][*?{}\\!]/\\&/g' >>"$tmp"
 		done < <(find "$path" -xdev \( "${prune[@]}" \) -prune -o -type f -size +"$big_mb"M -print0)
 		sort -o "$tmp" "$tmp"
-		# Only on change: Syncthing rescans the folder when its ignores change.
-		if cmp -s "$tmp" "$path/.stignore-big"; then rm -f "$tmp"; else mv "$tmp" "$path/.stignore-big"; fi
+		update "$tmp" "$path/.stignore-big"
 		# Conflicts inside .git are the ones that matter, so this one looks there too.
 		conflicts=$((conflicts + $(find "$path" -xdev -name '*.sync-conflict-*' -not -path '*/node_modules/*' -not -path '*/.stversions/*' | wc -l)))
 	done
@@ -207,27 +237,7 @@ for tool in syncthing git curl; do
 done
 
 # Ignores first, so nothing big or disposable can start syncing before they exist.
-for entry in "${folders[@]}"; do
-	path=${entry#*:}
-	mkdir -p "$path"
-	touch "$path/.stignore-local"
-	{
-		echo '// Written by sync-setup.sh. Machine-only patterns go in .stignore-local.'
-		echo '#include .stignore-big'
-		echo '#include .stignore-local'
-		echo '.stignore-*'
-		for d in "${skip_dirs[@]}"; do echo "(?d)$d"; done
-		# Git's short-lived locks. Not plain *.lock: uv.lock and friends must sync.
-		echo '(?d).git/*.lock'
-		echo '(?d).git/**/*.lock'
-		echo '(?d)**/.git/*.lock'
-		echo '(?d)**/.git/**/*.lock'
-		# Obsidian per-device UI state (would conflict between devices); kb vault's trash.
-		echo '(?d).obsidian/workspace*.json'
-		echo '(?d)**/.obsidian/workspace*.json'
-		echo '(?d)/kb/.trash'
-	} >"$path/.stignore"
-done
+for entry in "${folders[@]}"; do mkdir -p "${entry#*:}"; done
 check
 
 # Without linger a user service only runs while that user is logged in.
@@ -266,7 +276,7 @@ units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 mkdir -p "$units"
 cat >"$units/sync-check.service" <<-'UNIT'
 	[Unit]
-	Description=Refresh Syncthing big-file ignores and count conflict files
+	Description=Refresh Syncthing ignores and count conflict files
 
 	[Service]
 	Type=oneshot

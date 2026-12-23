@@ -87,9 +87,12 @@ read the inbox. Turn it off with
 `./sync-setup.sh <peer-name> <peer-id> <peer-ip>` keeps `~/Projects`, `~/Documents`,
 `~/Pictures`, `~/Videos` and `~/.claude/projects` matched between machines with
 Syncthing over Tailscale, with the homeserver as the hub. Run it on both sides;
-`syncthing device-id` prints a machine's id. Environments, build output and any file
-over 100 MB that git doesn't track stay on the machine that made them, so those files
-are not copied anywhere. Add your own patterns to `<folder>/.stignore-local`.
+`syncthing device-id` prints a machine's id. Environments, build output, model files
+(`*.pt`, `*.pth`, `*.ckpt`, `*.safetensors`), anything in a folder named `nosync` and any
+file over 100 MB that git doesn't track stay on the machine that made them, so those
+files are not copied anywhere. The size rule runs every 15 minutes, so a new big file of
+another type can sync first: put it in `nosync`. Add your own patterns to
+`<folder>/.stignore-local`. After a `git pull`, new rules apply within 15 minutes.
 
 `.git` syncs too, so use one machine at a time. Changes reach the homeserver seconds
 after you save. The bar's house icon is dim when everything is copied, yellow with a
