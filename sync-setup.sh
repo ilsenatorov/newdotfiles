@@ -5,7 +5,7 @@
 #   sync-setup.sh <peer-name> <peer-id> <peer-ip>   link a peer, share the folders; safe to re-run
 #   sync-setup.sh --check                           refresh big-file ignores, count conflict files,
 #                                                   move stuck deleted-elsewhere folders to ~/sync-orphans
-#   sync-setup.sh --status                          synced | syncing N | paused | offline | off (exit 0 = safe to power off)
+#   sync-setup.sh --status                          synced | syncing N | unsent N (receive-only folder) | paused | offline | off (exit 0 = safe to power off)
 #   sync-setup.sh --info                            JSON: per-folder items/bytes still to send and receive
 #   sync-setup.sh --pause | --resume                pause / resume syncing with the hub
 #   sync-setup.sh --wait [secs]                     rescan, then wait until synced (default 120 s)
@@ -86,7 +86,7 @@ status() {
 		echo off
 		return 0
 	fi
-	local self peer need=0 conns
+	local self peer id need=0 unsent=0 conns
 	self=$(syncthing device-id)
 	conns=$(api system/connections) || {
 		echo off
@@ -112,6 +112,14 @@ status() {
 		echo "syncing $need"
 		return 1
 	fi
+	# Syncthing leaves a receive-only folder's local changes out of needItems.
+	for id in $(syncthing cli config folders list); do
+		unsent=$((unsent + $(api "db/status?folder=$id" | jq '.receiveOnlyTotalItems')))
+	done
+	if ((unsent > 0)); then
+		echo "unsent $unsent"
+		return 1
+	fi
 	echo synced
 }
 
@@ -130,7 +138,8 @@ info() {
 		[ -n "$peer" ] && up=$(api "db/completion?folder=$id&device=$peer" 2>/dev/null || echo "$up")
 		out=$(jq -c --arg id "$id" --argjson d "$down" --argjson u "$up" \
 			'. + [{id: $id, state: $d.state, downItems: ($d.needFiles + $d.needDeletes), downBytes: $d.needBytes,
-			       upItems: ($u.needItems + $u.needDeletes), upBytes: $u.needBytes}]' <<<"$out")
+			       upItems: ($u.needItems + $u.needDeletes + $d.receiveOnlyTotalItems),
+			       upBytes: ($u.needBytes + $d.receiveOnlyChangedBytes)}]' <<<"$out")
 	done
 	echo "$out"
 }
@@ -172,7 +181,8 @@ case "${1:-}" in
 			api db/scan -X POST --max-time 30 >/dev/null || true
 		fi
 		until line=$(status); do
-			((SECONDS < deadline)) || {
+			# Waiting never clears unsent.
+			((SECONDS < deadline)) && [[ $line != unsent* ]] || {
 				echo "$line" >&2
 				exit 1
 			}

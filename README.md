@@ -92,8 +92,9 @@ over 100 MB that git doesn't track stay on the machine that made them, so those 
 are not copied anywhere. Add your own patterns to `<folder>/.stignore-local`.
 
 `.git` syncs too, so use one machine at a time. Changes reach the homeserver seconds
-after you save. The bar shows a green `󰓦 0` when everything is copied, a yellow `󰓦 N`
-while N items are still to copy, or a red `offline` when it can't be reached.
+after you save. The bar's house icon is dim when everything is copied, yellow with a
+count while N items are still to copy, red `sync offline` when the homeserver can't be
+reached, and red `unsent N` when a receive-only folder holds changes it will never send.
 Sleep, restart and shutdown in the power menu wait for it (up to 2 minutes), then ask
 before going ahead anyway. Closing the lid skips that wait, so check the bar first.
 On the next machine, `./sync-setup.sh --wait` returns once it has caught up.

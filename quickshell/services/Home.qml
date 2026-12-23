@@ -33,6 +33,8 @@ Singleton {
         else if (serverDown) out.push({ short: "server down", text: "Homeserver unreachable" });
         if (Sync.state === "offline" && !tailOff && !serverDown)
             out.push({ short: "sync offline", text: "Syncthing can't reach the homeserver" });
+        if (Sync.state.startsWith("unsent"))
+            out.push({ short: Sync.state, text: Sync.state.split(" ")[1] + " local changes can't be sent: folder is receive-only" });
         for (const i of server ? server.issues : [])
             out.push({ short: "server", text: "Server: " + i });
         // Two days, so a machine that was off overnight isn't a problem at login.

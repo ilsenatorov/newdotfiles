@@ -168,7 +168,7 @@ Column {
         }
         // Only when stuck: a normal sync needs no help.
         Button {
-            visible: Sync.state === "offline" || Sync.state.startsWith("syncing")
+            visible: Sync.state === "offline" || Sync.state.startsWith("syncing") || Sync.state.startsWith("unsent")
             width: Math.round(74 * Theme.s)
             label: "Ask AI"
             onClicked: Sync.askClaude()

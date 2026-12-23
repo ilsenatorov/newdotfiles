@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Io
 import ".."
 
-// synced | syncing N | paused | offline | off (no Syncthing), from sync-setup.sh --status.
+// synced | syncing N | unsent N | paused | offline | off (no Syncthing), from sync-setup.sh --status.
 Singleton {
     id: root
 
