@@ -330,7 +330,7 @@ Item {
                     width: content.span(1); height: parent.height
                     index: 0; shown: root.ready
                     icon: "󰓦"; title: "Syncthing"
-                    caption: Sync.state; captionColor: Sync.color
+                    caption: Sync.label; captionColor: Sync.color
 
                     Column {
                         width: parent.width

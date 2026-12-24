@@ -12,15 +12,17 @@ Singleton {
     property string state: "off"
     // Per folder, from --info: { id, state, downItems, downBytes, upItems, upBytes }.
     property var folders: []
-    // Panel open: poll faster, and also fetch the folder breakdown.
+    // Panel open: poll faster, and fetch the folder breakdown even when synced.
     property bool detailed: false
     onDetailedChanged: if (detailed && !info.running) info.running = true
 
     readonly property bool paused: state === "paused"
+    readonly property bool syncing: state.startsWith("syncing")
     readonly property color color: state === "offline" ? Theme.red : paused ? Theme.dim
         : state === "synced" ? Theme.green : Theme.yellow
     readonly property real upBytes: folders.reduce((a, f) => a + f.upBytes, 0)
     readonly property real downBytes: folders.reduce((a, f) => a + f.downBytes, 0)
+    readonly property string label: !syncing ? state : downBytes > 0 ? "↓ " + fmtBytes(downBytes) : "syncing"
 
     function toggle(): void {
         act.command = [script, paused ? "--resume" : "--pause"];
@@ -66,7 +68,10 @@ Singleton {
         id: proc
         command: [root.script, "--status"]
         stdout: StdioCollector {
-            onStreamFinished: root.state = text.trim() || "off"
+            onStreamFinished: {
+                root.state = text.trim() || "off";
+                if (root.detailed || root.syncing) info.running = true;
+            }
         }
     }
 
@@ -75,9 +80,6 @@ Singleton {
         repeat: true
         triggeredOnStart: true
         interval: root.detailed ? 3000 : 10000
-        onTriggered: {
-            if (!proc.running) proc.running = true;
-            if (root.detailed && !info.running) info.running = true;
-        }
+        onTriggered: if (!proc.running) proc.running = true
     }
 }

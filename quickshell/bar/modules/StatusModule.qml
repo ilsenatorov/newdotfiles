@@ -12,7 +12,7 @@ Row {
     height: Theme.barHeight
     spacing: Math.round(8 * Theme.s)
 
-    // Dim: all well. Yellow N: items still syncing. Red: the worst problem, in a word or two.
+    // Dim: all well. Yellow: syncing, with the size left to download. Red: the worst problem.
     Text {
         visible: Home.shown
         height: parent.height
@@ -20,9 +20,9 @@ Row {
         font.family: Theme.font
         font.pixelSize: Theme.fsBar
         readonly property var problem: Home.problems[0] ?? null
-        readonly property bool syncing: Sync.state.startsWith("syncing")
-        text: "󰋜" + (problem ? " " + problem.short : Sync.paused ? " 󰏤" : syncing ? " " + Sync.state.split(" ")[1] : "")
-        color: problem ? Theme.red : syncing ? Theme.yellow : Theme.blueGray
+        text: "󰋜" + (problem ? " " + problem.short : Sync.paused ? " 󰏤" : "")
+            + (Sync.syncing && Sync.downBytes > 0 ? " " + Sync.label : "")
+        color: problem ? Theme.red : Sync.syncing ? Theme.yellow : Theme.blueGray
 
         Behavior on color { ColorAnimation { duration: Theme.durFade } }
 

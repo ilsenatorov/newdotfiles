@@ -96,9 +96,9 @@ another type can sync first: put it in `nosync`. Add your own patterns to
 for this machine only. After a `git pull`, new rules apply within 15 minutes.
 
 `.git` syncs too, so use one machine at a time. Changes reach the homeserver seconds
-after you save. The bar's house icon is dim when everything is copied, yellow with a
-count while N items are still to copy, red `sync offline` when the homeserver can't be
-reached, and red `unsent N` when a receive-only folder holds changes it will never send.
+after you save. The bar's house icon is dim when everything is copied, yellow while
+anything is still to copy, with the size left to download (`↓ 1.2 GB`), red
+`sync offline` when the homeserver can't be reached, and red `unsent N` when a receive-only folder holds changes it will never send.
 Sleep, restart and shutdown in the power menu wait for it (up to 2 minutes), then ask
 before going ahead anyway. Closing the lid skips that wait, so check the bar first.
 On the next machine, `./sync-setup.sh --wait` returns once it has caught up.
