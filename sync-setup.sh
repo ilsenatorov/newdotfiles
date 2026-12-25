@@ -81,6 +81,7 @@ ignores() {
 		echo '(?d).obsidian/workspace*.json'
 		echo '(?d)**/.obsidian/workspace*.json'
 		echo '(?d)/kb/.trash'
+		echo '/.Trash-*'
 		# Not touched into existence like -local: an empty new file could overwrite the synced one.
 		if [ -e "$path/.stignore-shared" ]; then echo '#include .stignore-shared'; fi
 	} >"$tmp"
