@@ -93,8 +93,8 @@ export PATH="$HOME/.local/bin:$PATH"
 # Per-machine tail, outside the repo; install.sh seeds it once.
 [ -r "$HOME/.zshrc.local" ] && . "$HOME/.zshrc.local"
 
-# home server: reattach to the same tmux session
-alias hs='mosh ilya@homeserver -- tmux new -A -s main'
+# Reattach to the same tmux session. By Tailscale IP: the server firewall drops mosh on the LAN address.
+alias hs='mosh ilya@$(tailscale ip -4 homeserver) -- tmux new -A -s main'
 
 # One board per connection: tmux panes inherit SSH_TTY, hence the $TMUX check.
 alias motd="$HOME/dotfiles/motd.sh"

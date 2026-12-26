@@ -10,7 +10,7 @@ Session ID: `${CLAUDE_SESSION_ID}` (if that shows unexpanded, use `$CLAUDE_CODE_
 
 Shell state does not persist between Bash calls, so start each one that needs the server with:
 
-    H=${HANDOFF_HOST:-$(grep -oP "^alias hs='mosh \K\S+" ~/dotfiles/.zshrc)}
+    H=${HANDOFF_HOST:-ilya@$(tailscale ip -4 homeserver)}
 
 ## 1. Preflight (change nothing on this machine yet)
 
