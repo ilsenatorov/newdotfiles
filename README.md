@@ -309,7 +309,7 @@ the why behind them.
   back fzf, telescope and the shell, but `grep` stays grep
 * __git-delta__ + __lazygit__ (`git/config`) -- delta as the diff pager,
   lazygit for the TUI
-* __shellcheck__/__shfmt__/__luacheck__ to run `check.sh` (dropped by `--minimal`)
+* __shellcheck__/__shfmt__/__luacheck__/__gitleaks__ to run `check.sh` (dropped by `--minimal`)
 
 ## Theming
 
@@ -379,7 +379,7 @@ back to Adwaita). `papirus-icon-theme` and `ttf-meslo-nerd` are required.
 
 ```sh
 make configure # ./configure.sh -- per-machine settings pickers
-make check     # shellcheck, shfmt, luac, luacheck, qmllint (see check.sh)
+make check     # shellcheck, shfmt, luac, luacheck, qmllint, gitleaks, private addresses (see check.sh)
 make doctor    # missing packages, dangling ~/.config links, per-machine files
 make link      # ./link.sh
 make unlink    # ./link.sh --unlink -- back out, restoring any .bak-* found

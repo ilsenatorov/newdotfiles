@@ -157,7 +157,7 @@ PKGS_RANGER=(
 PKGS_SDDM=(sddm qt6-svg qt6-virtualkeyboard qt6-multimedia qt6-declarative)
 # What .zshrc, git/config and nvim/ assume, plus check.sh's linters.
 PKGS_CLI=(neovim tree-sitter-cli eza bat fd zoxide ripgrep git-delta lazygit syncthing restic jq fuse3)
-PKGS_LINT=(shellcheck shfmt luacheck)
+PKGS_LINT=(shellcheck shfmt luacheck gitleaks)
 # npm and unzip: mason needs them. kitty-terminfo: for plain ssh from kitty.
 PKGS_SERVER=(
 	"${PKGS_CLI[@]}"

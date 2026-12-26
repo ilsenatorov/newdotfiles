@@ -86,6 +86,12 @@ else
 	warn "gitleaks not installed (CI-only check, safe to skip locally)"
 fi
 
+say "private addresses"
+# Tailscale's address range, which gitleaks does not flag.
+if git grep -nE '\b100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}\b'; then
+	note_fail
+fi
+
 if [ "$fail" -eq 0 ]; then
 	say "all checks passed"
 else

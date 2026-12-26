@@ -35,6 +35,11 @@
 - Put visual results or reports on an Artifact page when that's easier to read, and give local file paths for the rest.
 - End with the decision you need from me, if there is one.
 
+## Use the shell well
+
+- The Bash tool runs zsh: quote globs, and don't rely on word splitting of `$var`.
+- Wait for background work with Yield, not by checking ReadNotifications or its output file again and again.
+
 ## Write lean code
 
 - Write no comments, unless the code cannot show the reason: a hidden constraint, a workaround, or a non-obvious choice.
