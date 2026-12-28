@@ -191,6 +191,11 @@ hl.config({
         preserve_split = true,
     },
 
+    render = {
+        -- Auto HDR re-modesets the Acer on every fullscreen enter and exit, blanking it.
+        cm_auto_hdr = 0,
+    },
+
     misc = {
         force_default_wallpaper = 0,
         disable_hyprland_logo   = true,
