@@ -20,6 +20,8 @@ zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 
 export EDITOR=nvim
 export VISUAL=nvim
+# Same as sync-setup.sh's environment.d file, which ssh shells don't read.
+export GIT_OPTIONAL_LOCKS=0
 alias vim=nvim
 # TERM is left alone: kitty sets its own, and xterm-256color would lose true colour and undercurl.
 export BROWSER=/usr/bin/brave

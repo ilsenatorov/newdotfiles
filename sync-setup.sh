@@ -3,7 +3,7 @@
 # always-on homeserver as the hub. Clients only ever link to the hub.
 #
 #   sync-setup.sh <peer-name> <peer-id> <peer-ip>   link a peer, share the folders; safe to re-run
-#   sync-setup.sh --check                           refresh ignores, count conflict files,
+#   sync-setup.sh --check                           refresh ignores and git's environment.d file, count conflict files,
 #                                                   move stuck deleted-elsewhere folders to ~/sync-orphans
 #   sync-setup.sh --status                          synced | syncing N | unsent N (receive-only folder) | paused | offline | off (exit 0 = safe to power off)
 #   sync-setup.sh --info                            JSON: per-folder items/bytes still to send and receive
@@ -88,8 +88,18 @@ ignores() {
 	update "$tmp" "$path/.stignore"
 }
 
+# A background git status would rewrite a synced .git/index and conflict with the other machine's commit.
+git_env() {
+	local dir="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d" tmp
+	mkdir -p "$dir"
+	tmp=$(mktemp)
+	echo 'GIT_OPTIONAL_LOCKS=0' >"$tmp"
+	update "$tmp" "$dir/30-git-sync.conf"
+}
+
 check() {
 	local entry path file rel top tmp conflicts=0
+	git_env
 	orphans # first, so the moved big files drop out of .stignore-big below
 	for entry in "${folders[@]}"; do
 		path=${entry#*:}

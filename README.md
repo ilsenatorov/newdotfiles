@@ -105,7 +105,9 @@ On the next machine, `./sync-setup.sh --wait` returns once it has caught up.
 If two machines commit while apart, nothing is lost: the losing commit shows up as a
 `main.sync-conflict-*` branch to merge, `motd.sh` reports the conflict files, and you
 delete them once merged. If `git status` shows a change you didn't make right after
-switching machines, `git reset` refreshes the index.
+switching machines, `git reset` refreshes the index. `GIT_OPTIONAL_LOCKS=0` (in `.zshrc`, and in
+`~/.config/environment.d/30-git-sync.conf` for apps) stops a background `git status` from
+rewriting a synced index. Apps see it after the next login.
 Turn it off with `systemctl --user disable --now syncthing sync-check.timer`.
 
 `./backup.sh --setup <repo> [hourly|daily]` installs encrypted restic backups to the USB
